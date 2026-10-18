@@ -1,0 +1,29 @@
+src/json-schema.ts
+  s_19d1f5cc84c3c1::t_3362e7b1a931cb 181,226-227,266,268,273,286,289,292,294,302-304,328-350
+test/component-defaults.test.ts
+  s_58c9fe11c5c4cc::t_be946ba35734e4 1-190
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "50d65d237d131e29f2f08e83914071ada3b1d759",
+  "prompts": {},
+  "sessions": {
+    "s_19d1f5cc84c3c1": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a14f89-8c00-71a3-b2f6-6804c1b989a4",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    },
+    "s_58c9fe11c5c4cc": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a14b41-133b-72a3-ad39-feb156e421eb",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
