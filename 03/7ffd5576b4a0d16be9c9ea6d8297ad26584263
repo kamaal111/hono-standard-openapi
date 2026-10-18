@@ -1,0 +1,23 @@
+src/json-schema.ts
+  s_19d1f5cc84c3c1::t_f8438481ed2410 96-113,399-401,409,413-415,420-424,426
+test/generator.test.ts
+  s_19d1f5cc84c3c1::t_f6f6ef57cad34e 295
+test/json-schema.test.ts
+  s_19d1f5cc84c3c1::t_c61f095cc03beb 140-196
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "037ffd5576b4a0d16be9c9ea6d8297ad26584263",
+  "prompts": {},
+  "sessions": {
+    "s_19d1f5cc84c3c1": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a14f89-8c00-71a3-b2f6-6804c1b989a4",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
