@@ -1,6 +1,6 @@
 import type { StandardJSONSchemaV1 } from '@standard-schema/spec';
 import { toStandardJsonSchema } from '@valibot/to-json-schema';
-import { type as arkType } from 'arktype';
+import { type as arkType, type JsonSchema, type TypeMeta } from 'arktype';
 import * as S from 'sury';
 import * as v from 'valibot';
 import { z } from 'zod';
@@ -10,15 +10,8 @@ import { type LibraryRecord, listLibraries } from './library-names.ts';
 import type { JsonObject } from '../src/json-value.ts';
 import type { StandardSchema } from '../src/standard-schema.ts';
 
-declare global {
-  interface ArkEnv {
-    meta(): { $id?: string };
-  }
-}
-
 export interface SchemaLibrary {
   supportsComponents: boolean;
-  supportsOpenapi30Target: boolean;
   createCard(): SchemaFixture;
   createCardWithExample(): ExampleSchemaFixture;
   createCardWithPrice(): SchemaFixture;
@@ -43,24 +36,30 @@ export interface ResponseSchemas {
   readonly libraryOptions?: StandardJSONSchemaV1.Options['libraryOptions'];
 }
 
+function withSchemaId<T>(schema: { configure: (meta: TypeMeta) => T; toJsonSchema: () => JsonSchema }, $id: string): T {
+  const { $schema: _dialect, ...jsonSchema } = schema.toJsonSchema();
+
+  return schema.configure({ jsonSchema: { ...jsonSchema, $id } });
+}
+
 S.enableStandardJSONSchema();
 
 const schemaLibraryRecord: LibraryRecord<SchemaLibrary | null> = {
   ArkType: {
     createCard: () => ({
-      schema: arkType({ id: 'string', name: 'string' }).configure({ $id: 'Card' }),
+      schema: withSchemaId(arkType({ id: 'string', name: 'string' }), 'Card'),
     }),
     createCardWithExample: () => ({
       expectedNameSchema: { examples: ['Luffy'], type: 'string' },
-      schema: arkType({
-        id: 'string',
-        name: arkType('string').configure({ examples: ['Luffy'] }),
-      }).configure({ $id: 'Card' }),
+      schema: withSchemaId(
+        arkType({ id: 'string', name: arkType('string').configure({ examples: ['Luffy'] }) }),
+        'Card',
+      ),
     }),
     createCardWithPrice: () => {
-      const Price = arkType({ amount: 'number' }).configure({ $id: 'Price' });
+      const Price = withSchemaId(arkType({ amount: 'number' }), 'Price');
 
-      return { schema: arkType({ id: 'string', price: Price }).configure({ $id: 'Card' }) };
+      return { schema: withSchemaId(arkType({ id: 'string', price: Price }), 'Card') };
     },
     createUnnamedCardWithPrice: () => ({
       schema: arkType({ id: 'string', price: arkType({ amount: 'number' }) }),
@@ -73,15 +72,14 @@ const schemaLibraryRecord: LibraryRecord<SchemaLibrary | null> = {
     }),
     createNullableField: () => ({ schema: arkType({ name: 'string|null' }) }),
     createResponseSchemas: () => {
-      const Price = arkType({ amount: 'number' }).configure({ $id: 'Price' });
+      const Price = withSchemaId(arkType({ amount: 'number' }), 'Price');
 
       return {
-        card: arkType({ id: 'string', price: Price }).configure({ $id: 'Card' }),
-        error: arkType({ code: 'string', message: 'string' }).configure({ $id: 'ErrorResponse' }),
+        card: withSchemaId(arkType({ id: 'string', price: Price }), 'Card'),
+        error: withSchemaId(arkType({ code: 'string', message: 'string' }), 'ErrorResponse'),
       };
     },
     supportsComponents: true,
-    supportsOpenapi30Target: false,
   },
   Sury: {
     createCard: () => ({ schema: S.schema({ id: S.string, name: S.string }) }),
@@ -107,7 +105,6 @@ const schemaLibraryRecord: LibraryRecord<SchemaLibrary | null> = {
       error: S.schema({ code: S.string, message: S.string }),
     }),
     supportsComponents: false,
-    supportsOpenapi30Target: true,
   },
   Valibot: {
     createCard: () => {
@@ -156,7 +153,6 @@ const schemaLibraryRecord: LibraryRecord<SchemaLibrary | null> = {
     },
     createNullableField: () => ({ schema: toStandardJsonSchema(v.object({ name: v.nullable(v.string()) })) }),
     supportsComponents: true,
-    supportsOpenapi30Target: true,
   },
   VineJS: null,
   Zod: {
@@ -192,7 +188,6 @@ const schemaLibraryRecord: LibraryRecord<SchemaLibrary | null> = {
       };
     },
     supportsComponents: true,
-    supportsOpenapi30Target: true,
   },
   'Zod Compiled': {
     createCard: () => ({ schema: z.compile(z.object({ id: z.string(), name: z.string() }).meta({ $id: 'Card' })) }),
@@ -231,7 +226,6 @@ const schemaLibraryRecord: LibraryRecord<SchemaLibrary | null> = {
       };
     },
     supportsComponents: true,
-    supportsOpenapi30Target: true,
   },
   'Zod Mini': {
     createCard: () => ({
@@ -284,7 +278,6 @@ const schemaLibraryRecord: LibraryRecord<SchemaLibrary | null> = {
       schema: zMini.toJSONSchema(zMini.object({ name: zMini.nullable(zMini.string()) })),
     }),
     supportsComponents: true,
-    supportsOpenapi30Target: true,
   },
 };
 

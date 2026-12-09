@@ -1,7 +1,7 @@
 import { toStandardJsonSchema } from '@valibot/to-json-schema';
 import vine from '@vinejs/vine';
 import { type as arkType } from 'arktype';
-import { createMiddleware } from 'hono/factory';
+import { defineMiddleware } from 'hono/handler';
 import * as S from 'sury';
 import * as v from 'valibot';
 import { z } from 'zod';
@@ -136,7 +136,7 @@ describe.each(schemaLibraries)('$name prefixed route mounting', library => {
 
   it('carries the default hook across', async () => {
     const app = new StandardOpenAPIHono({
-      defaultHook: (result, c) => (result.success ? undefined : c.text('rejected by the default hook', 418)),
+      defaultHook: (result, c) => (!result.success ? c.text('rejected by the default hook', 418) : undefined),
     });
 
     const api = new StandardOpenAPIHono();
@@ -186,7 +186,7 @@ describe.each(schemaLibraries)('$name response keys the document allows', librar
 
 describe.each(schemaLibraries)('$name route middleware', library => {
   it('runs the middleware the route brings before the handler', async () => {
-    const identify = createMiddleware<{ Variables: { user: string } }>(async (c, next) => {
+    const identify = defineMiddleware<{ Variables: { user: string } }>(async (c, next) => {
       c.set('user', 'Ada');
 
       await next();

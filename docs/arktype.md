@@ -8,28 +8,31 @@ pnpm add hono arktype @kamaalio/hono-standard-openapi
 
 ## Define schemas and a route
 
-ArkType implements Standard JSON Schema natively, so use `type()` schemas directly in a route. Give
-each reusable schema a `$id` through `.configure()`; it works for schemas used directly in requests
-or responses and for schemas nested inside another schema. Declare `$id` as custom ArkType metadata
-once so TypeScript accepts it.
+ArkType implements Standard JSON Schema natively, so use `type()` schemas directly in a route.
+With ArkType 3, supply a JSON Schema override containing `$id` to name a nested component. The
+example below starts from ArkType's generated schema for OpenAPI 3.1 and removes its `$schema`
+dialect marker before embedding it.
 
 ```ts
 import { createRoute, StandardOpenAPIHono } from '@kamaalio/hono-standard-openapi';
-import { type } from 'arktype';
+import { type, type JsonSchema, type TypeMeta } from 'arktype';
 
-declare global {
-  interface ArkEnv {
-    meta(): { $id?: string };
-  }
+function withSchemaId<T>(schema: { configure: (meta: TypeMeta) => T; toJsonSchema: () => JsonSchema }, $id: string): T {
+  const { $schema: _dialect, ...jsonSchema } = schema.toJsonSchema();
+
+  return schema.configure({ jsonSchema: { ...jsonSchema, $id } });
 }
 
-const Price = type({ amount: 'number' }).configure({ $id: 'Price' });
-const Card = type({
-  id: 'string',
-  name: type('string').configure({ examples: ['Luffy'] }),
-  price: Price,
-}).configure({ $id: 'Card', title: 'Card' });
-const ErrorResponse = type({ code: 'string', message: 'string' }).configure({ $id: 'ErrorResponse' });
+const Price = withSchemaId(type({ amount: 'number' }), 'Price');
+const Card = withSchemaId(
+  type({
+    id: 'string',
+    name: type('string').configure({ examples: ['Luffy'] }),
+    price: Price,
+  }).configure({ title: 'Card' }),
+  'Card',
+);
+const ErrorResponse = withSchemaId(type({ code: 'string', message: 'string' }), 'ErrorResponse');
 
 const route = createRoute({
   method: 'get',
@@ -109,12 +112,6 @@ The generated document contains `Card`, `Price`, and `ErrorResponse` in `compone
 }
 ```
 
-ArkType throws when a schema cannot be represented as JSON Schema (for example, some transforms or
-custom predicates). Keep route schemas JSON-Schema-compatible, or configure ArkType's JSON Schema
-fallback behavior before generating the document.
-
-ArkType's converter also throws for the `"openapi-3.0"` JSON Schema target, so `app.doc()` and
-`getOpenAPIDocument()` can only generate `version: '3.1'` documents (the default) for routes built
-with ArkType schemas. Requesting `version: '3.0'` throws. See the
-[schema-library support table](../README.md#schema-library-support) for how this compares to the
-other supported libraries.
+ArkType's `.toJsonSchema()` can throw for types it cannot represent, such as custom predicates.
+Its Standard JSON Schema converter uses fallbacks for those types. ArkType 3 supports OpenAPI 3.0
+and 3.1. When embedding a JSON Schema override, use keywords valid for the document version.

@@ -1,4 +1,4 @@
-import { fetchDocument, generateDocument } from './helpers.ts';
+import { generateDocument } from './helpers.ts';
 import { schemaLibraries } from './schema-libraries.ts';
 import type { RouteConfigBase, SchemaOrReference } from '../src/types.ts';
 
@@ -214,7 +214,7 @@ describe.each(schemaLibraries)('$name', library => {
     },
   );
 
-  it('renders a nullable field as OpenAPI 3.0 expects', { skip: !library.supportsOpenapi30Target }, async () => {
+  it('renders a nullable field as OpenAPI 3.0 expects', async () => {
     const { schema } = library.createNullableField();
     const document = await generateDocument([jsonResponseRoute(schema)], DOC_CONFIG_3_0, { version: '3.0' });
 
@@ -222,15 +222,4 @@ describe.each(schemaLibraries)('$name', library => {
       nullable: true,
     });
   });
-
-  it(
-    'answers the document route with a server error converting to the OpenAPI 3.0 JSON Schema target',
-    { skip: library.supportsOpenapi30Target },
-    async () => {
-      const { schema } = library.createNullableField();
-      const response = await fetchDocument([jsonResponseRoute(schema)], DOC_CONFIG_3_0, { version: '3.0' });
-
-      expect(response.status).toBe(500);
-    },
-  );
 });

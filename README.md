@@ -27,6 +27,9 @@ validator. Routes validate requests, infer handler types, and generate a matchin
 pnpm add hono @kamaalio/hono-standard-openapi
 ```
 
+The package supports Hono 4.11.2 and later in the 4.x line, as well as Hono 5.
+Hono 5 ships as ESM and requires Node.js 22.12 or later when running on Node.js.
+
 Install one supported schema library as well. The examples below use Zod:
 
 ```sh
@@ -39,7 +42,7 @@ The libraries below are supported for request validation and OpenAPI generation.
 
 | Library                                          | Request validation | OpenAPI schemas | Named components                | `openapi-3.0` documents | Responses show transforms              |
 | ------------------------------------------------ | ------------------ | --------------- | ------------------------------- | ----------------------- | -------------------------------------- |
-| [ArkType](./docs/arktype.md)                     | ✅                 | ✅              | ✅                              | ❌ — throws             | ✅                                     |
+| [ArkType](./docs/arktype.md)                     | ✅                 | ✅              | ✅                              | ✅ in ArkType 3         | ✅                                     |
 | [Zod](./docs/zod.md)                             | ✅                 | ✅              | ✅                              | ✅                      | ✅                                     |
 | [Zod Mini](./docs/zod.md#zod-mini)               | ✅                 | ✅              | ✅                              | ✅                      | ✅                                     |
 | [Zod (compiled)](./docs/zod.md#compiled-schemas) | ✅                 | ✅              | ✅                              | ✅                      | ✅                                     |
