@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.2](https://github.com/kamaal111/hono-standard-openapi/compare/0.2.1...0.2.2) (2026-12-09)
+
+
+### Performance Improvements
+
+* reuse compiled paths and partial captures ([c3b7cd2](https://github.com/kamaal111/hono-standard-openapi/commit/c3b7cd2253061fb9d574732c20c57b298fafbdb4))
+
 ## [0.2.1](https://github.com/kamaal111/hono-standard-openapi/compare/0.2.0...0.2.1) (2026-12-09)
 
 
