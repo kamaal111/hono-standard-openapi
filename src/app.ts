@@ -155,18 +155,24 @@ export class StandardOpenAPIHono<
   }
 
   /** The nearest hook, preferring this app's own and falling back to the app it is mounted under. */
-  getDefaultHook(visited = new Set<StandardOpenAPIHonoParent<E>>()): Hook<unknown, E, string> | undefined {
+  getDefaultHook(visited?: Set<StandardOpenAPIHonoParent<E>>): Hook<unknown, E, string> | undefined {
     if (this.defaultHook != null) {
       return this.defaultHook;
     }
 
-    if (visited.has(this)) {
+    if (visited == null && this.#parentApp == null) {
       return undefined;
     }
 
-    visited.add(this);
+    const visitedApps = visited ?? new Set<StandardOpenAPIHonoParent<E>>();
 
-    return this.#parentApp?.getDefaultHook(visited);
+    if (visitedApps.has(this)) {
+      return undefined;
+    }
+
+    visitedApps.add(this);
+
+    return this.#parentApp?.getDefaultHook(visitedApps);
   }
 
   #buildValidators(request: RouteRequest | undefined, hook: Hook<unknown, E, string>): Handler<E, string>[] {
@@ -245,10 +251,12 @@ function skipWhenBodyAbsent<E extends Env>(
   mediaType: string,
   target: 'json' | 'form',
 ): Handler<E, string> {
+  const expectedContentType = mediaType.replace(/;.*/, '');
+
   return async (c, next) => {
     const contentType = c.req.header('content-type');
 
-    if (contentType != null && contentType.startsWith(mediaType.replace(/;.*/, ''))) {
+    if (contentType != null && contentType.startsWith(expectedContentType)) {
       return validator(c, next);
     }
 
