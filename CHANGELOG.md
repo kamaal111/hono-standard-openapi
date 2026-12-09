@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.1](https://github.com/kamaal111/hono-standard-openapi/compare/0.2.0...0.2.1) (2026-12-09)
+
+
+### Bug Fixes
+
+* support partial-segment OpenAPI path parameters ([4570b06](https://github.com/kamaal111/hono-standard-openapi/commit/4570b06f44173d6c251b9254478dbc6674881647)), closes [#48](https://github.com/kamaal111/hono-standard-openapi/issues/48)
+
 ## [0.2.0](https://github.com/kamaal111/hono-standard-openapi/compare/0.1.1...0.2.0) (2026-11-11)
 
 
