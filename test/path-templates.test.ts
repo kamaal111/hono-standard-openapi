@@ -7,6 +7,7 @@ import { TrieRouter } from 'hono/router/trie-router';
 import { z } from 'zod';
 
 import { createRoute, StandardOpenAPIHono } from '../src/index.ts';
+import type { RouteConfig } from '../src/route.ts';
 
 const documentConfig = { info: { title: 'Paths', version: '1' }, openapi: '3.1.1' };
 const responses = { 200: { description: 'OK' } };
@@ -199,6 +200,49 @@ it('extracts the same parameter name according to each matching template', async
   const response = await app.request('/files/report-report.json');
   expect(response.status).toBe(200);
   expect(await response.json()).toEqual({ name: 'report.json' });
+});
+
+it('keeps captures distinct when two mounts match different segments with the same template', async () => {
+  const first = new StandardOpenAPIHono().openapi(
+    createRoute({ method: 'get', path: '/{part}.json/{tail}', responses }),
+    async (c, next) => {
+      expect(c.req.param()).toEqual({ part: 'left', tail: 'right.json' });
+      await next();
+
+      return c.res;
+    },
+  );
+
+  const second = new StandardOpenAPIHono().openapi(
+    createRoute({ method: 'get', path: '/{part}.json', responses }),
+    c => {
+      return c.json(c.req.param(), 200);
+    },
+  );
+
+  const app = new StandardOpenAPIHono({ router: new TrieRouter() })
+    .route('/files', first)
+    .route('/files/:folder', second);
+
+  const response = await app.request('/files/left.json/right.json');
+  expect(response.status).toBe(200);
+  expect(await response.json()).toEqual({ folder: 'left.json', part: 'right' });
+});
+
+it('registers the current route path after a route created by the factory is edited', async () => {
+  const config = { method: 'get', path: '/files/{name}.json', responses } satisfies RouteConfig;
+  const route = createRoute(config);
+  const originalRoutingPath = route.getRoutingPath();
+
+  route.path = '/images/{name}.png';
+
+  const app = new StandardOpenAPIHono().openapi(route, c => c.json(c.req.param(), 200));
+  const response = await app.request('/images/card.png');
+
+  expect(response.status).toBe(200);
+  expect(await response.json()).toEqual({ name: 'card' });
+  expect((await app.request('/files/card.json')).status).toBe(404);
+  expect(route.getRoutingPath()).toBe(originalRoutingPath);
 });
 
 it.each(['/orgs/:orgId{[0-9]+}', '/orgs/:orgId{[0-9]{2,4}}'])(

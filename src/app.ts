@@ -6,9 +6,15 @@ import type { OpenAPIObject } from 'openapi3-ts/oas31';
 
 import { type DocumentConfig, type GeneratorOptions, OpenAPIGenerator } from './generator.ts';
 import { PathTemplateRouter } from './path-router.ts';
-import { compilePath, toOpenAPIPath } from './path-template.ts';
+import { toOpenAPIPath } from './path-template.ts';
 import { OpenAPIRegistry } from './registry.ts';
-import type { OpenAPIRoute, RouteConfig, RouteHook, RouteMiddlewareList } from './route.ts';
+import {
+  getCompiledRoutePath,
+  type OpenAPIRoute,
+  type RouteConfig,
+  type RouteHook,
+  type RouteMiddlewareList,
+} from './route.ts';
 import { isStandardJSONSchema } from './standard-schema.ts';
 import type { RouteEnv, RouteHandler, RoutesToSchema, RouteToSchema } from './type-inference.ts';
 import { type ContentObject, PARAMETER_SOURCES, type RouteRequest } from './types.ts';
@@ -65,7 +71,7 @@ export class StandardOpenAPIHono<
     hook?: RouteHook<R, E>,
   ): StandardOpenAPIHono<E, S & RouteToSchema<R, BasePath>, BasePath> {
     const { hide, middleware, ...documented } = route;
-    const { path, mixedSegments } = compilePath(route.path);
+    const { path, mixedSegments } = getCompiledRoutePath(route);
 
     if (hide !== true) {
       this.openAPIRegistry.registerPath({ ...documented, path: mergePath('/', route.path) });
