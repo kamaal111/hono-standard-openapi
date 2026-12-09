@@ -1,0 +1,36 @@
+src/app.ts
+  s_689f6d9fc54337::t_1b38a3e6a6c12f 157,162,166,168-174,253-254,258
+src/path-template.ts
+  s_689f6d9fc54337::t_1b38a3e6a6c12f 55
+test/app.test.ts
+  s_04e957488c9246::t_a34efefd3b7118 509-510
+  s_689f6d9fc54337::t_ebf36ae70c23a4 487-508
+src/path-router.ts
+  s_689f6d9fc54337::t_1b38a3e6a6c12f 110
+  s_689f6d9fc54337::t_7529f713c63670 111
+  s_689f6d9fc54337::t_a73dda0c53f50b 46,67-76
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "2555ee88c10955734e5263476dda4de6a21f5ae4",
+  "prompts": {},
+  "sessions": {
+    "s_04e957488c9246": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a0350f-729f-76d1-9bb9-0e2770686bed",
+        "model": "gpt-5.6-sol"
+      },
+      "human_author": null
+    },
+    "s_689f6d9fc54337": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25997-3ad3-7a31-b1d2-39c4b5deea42",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": null
+    }
+  }
+}
