@@ -1,0 +1,63 @@
+test/route.test-d.ts
+  s_88a50ef8cbfc1a::t_5de4ff07202038 44-83
+  s_88a50ef8cbfc1a::t_0b6f89740801cf 28-39,41-43
+  s_88a50ef8cbfc1a::t_aad576792c6c2c 40
+src/path-router.ts
+  s_88a50ef8cbfc1a::t_ec24e977ae0a75 1-85
+test/type-inference.test-d.ts
+  s_88a50ef8cbfc1a::t_5de4ff07202038 29-30,34
+  s_88a50ef8cbfc1a::t_1efc21c69ca015 31-33
+src/route.ts
+  s_88a50ef8cbfc1a::t_0ddf1c7120ef62 6
+  s_88a50ef8cbfc1a::t_aad576792c6c2c 92-94
+  s_88a50ef8cbfc1a::t_647c6fe796a169 5,34,83
+test/path-templates.test.ts
+  s_88a50ef8cbfc1a::t_78e7d2661c5fe8 1,113-120,122-125
+  s_88a50ef8cbfc1a::t_4e6d7d707a9038 67-68,77-78,100-101,227-228
+  s_88a50ef8cbfc1a::t_ab6246091e99f9 158,162
+  s_88a50ef8cbfc1a::t_5de4ff07202038 3,14-17,33,36,185-201
+  s_88a50ef8cbfc1a::t_7a4a3b6d1cde9f 56-66,70-76,79-99,102,104,106-107,110-112,225-226,230-236
+  s_88a50ef8cbfc1a::t_f71aaf3c52ad5c 170-171,173-184,202-203
+  s_88a50ef8cbfc1a::t_24ae9402806ef5 5-6,13,18-25,27-32,34
+  s_88a50ef8cbfc1a::t_e436770d54654e 35
+  s_88a50ef8cbfc1a::t_7490f2a46ab897 69,229
+  s_88a50ef8cbfc1a::t_aad576792c6c2c 44,144,216,248
+  s_88a50ef8cbfc1a::t_3edd52c0266449 4,121
+  s_88a50ef8cbfc1a::t_19525e89afbd2f 134,150-157,159-161,163-167
+  s_88a50ef8cbfc1a::t_7d50758f368d1e 172
+  s_88a50ef8cbfc1a::t_d81372edfce05c 2,7-12,37-43,45-55,103,105,108-109,126-133,135-143,145-149,168-169,204-215,217-224,237-247,249-254
+  s_88a50ef8cbfc1a::t_c0fde00c4fea8a 26
+src/path-template.ts
+  s_88a50ef8cbfc1a::t_aad576792c6c2c 7-11,29-30,33,35-38,42-43,46-47,56
+  s_88a50ef8cbfc1a::t_19525e89afbd2f 17-23
+  s_88a50ef8cbfc1a::t_c0fde00c4fea8a 53
+  s_88a50ef8cbfc1a::t_ec24e977ae0a75 3,49-52,54-55,57
+  s_88a50ef8cbfc1a::t_d752382194f871 48
+  s_88a50ef8cbfc1a::t_647c6fe796a169 1-2,4-6,12-16,24-28,31-32,34,39-41,44-45,58-63
+src/type-inference.ts
+  s_88a50ef8cbfc1a::t_647c6fe796a169 17-18,24,37-47,179
+  s_88a50ef8cbfc1a::t_0ddf1c7120ef62 19-23,25-36
+src/app.ts
+  s_88a50ef8cbfc1a::t_ec24e977ae0a75 3,8-9,45,50-51,83,119-122
+  s_88a50ef8cbfc1a::t_647c6fe796a169 68,81-82
+  s_88a50ef8cbfc1a::t_19525e89afbd2f 127
+test/rpc-and-env.test-d.ts
+  s_88a50ef8cbfc1a::t_5de4ff07202038 48-53,55-61
+  s_88a50ef8cbfc1a::t_c0fde00c4fea8a 54
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "c234181ae3e362572b956462add553f14e89d0b5",
+  "prompts": {},
+  "sessions": {
+    "s_88a50ef8cbfc1a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25947-9c19-7a20-8f6a-c9483bbea684",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": null
+    }
+  }
+}
