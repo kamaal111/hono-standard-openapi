@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.3](https://github.com/kamaal111/hono-standard-openapi/compare/0.2.2...0.2.3) (2026-12-09)
+
+
+### Performance Improvements
+
+* reduce shared routing and validation overhead ([00881e3](https://github.com/kamaal111/hono-standard-openapi/commit/00881e3d1d7b6b214759cfa2e91a0908306c24d6))
+* shorten synchronous validation on Hono 5 ([edc8176](https://github.com/kamaal111/hono-standard-openapi/commit/edc8176762eefe4cce9593ca9f42111ab0892eeb))
+
 ## [0.2.2](https://github.com/kamaal111/hono-standard-openapi/compare/0.2.1...0.2.2) (2026-12-09)
 
 
