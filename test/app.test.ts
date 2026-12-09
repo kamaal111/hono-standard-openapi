@@ -291,7 +291,7 @@ describe.each(schemaLibraries)('$name validation', library => {
       (result, c) => {
         seen.push({ success: result.success, target: result.target });
 
-        return result.success ? undefined : c.json({ from: 'hook' }, 422);
+        return !result.success ? c.json({ from: 'hook' }, 422) : undefined;
       },
     );
 
@@ -337,7 +337,7 @@ describe.each(schemaLibraries)('$name validation', library => {
     cards.openapi(createRoute({ ...cardRoute, path: '/{cardId}' }), c => c.json({ id: 'x' }));
 
     const root = new StandardOpenAPIHono({
-      defaultHook: (result, c) => (result.success ? undefined : c.json({ from: 'parent' }, 418)),
+      defaultHook: (result, c) => (!result.success ? c.json({ from: 'parent' }, 418) : undefined),
     });
 
     root.route('/cards', cards);
@@ -350,13 +350,13 @@ describe.each(schemaLibraries)('$name validation', library => {
 
   it('prefers the app’s own hook over the one above it', async () => {
     const cards = new StandardOpenAPIHono({
-      defaultHook: (result, c) => (result.success ? undefined : c.json({ from: 'own' }, 409)),
+      defaultHook: (result, c) => (!result.success ? c.json({ from: 'own' }, 409) : undefined),
     });
 
     cards.openapi(createRoute({ ...cardRoute, path: '/{cardId}' }), c => c.json({ id: 'x' }));
 
     const root = new StandardOpenAPIHono({
-      defaultHook: (result, c) => (result.success ? undefined : c.json({ from: 'parent' }, 418)),
+      defaultHook: (result, c) => (!result.success ? c.json({ from: 'parent' }, 418) : undefined),
     });
 
     root.route('/cards', cards);
@@ -371,7 +371,7 @@ describe.each(schemaLibraries)('$name validation', library => {
     middle.route('/cards', cards);
 
     const root = new StandardOpenAPIHono({
-      defaultHook: (result, c) => (result.success ? undefined : c.json({ from: 'root' }, 417)),
+      defaultHook: (result, c) => (!result.success ? c.json({ from: 'root' }, 417) : undefined),
     });
 
     root.route('/api', middle);

@@ -20,17 +20,13 @@ still becomes its own component and a `$ref`, exactly as it would as a route's o
 
 ```ts
 import { allOf, createRoute } from '@kamaalio/hono-standard-openapi';
-import { z } from 'zod';
 import { type } from 'arktype';
-
-declare global {
-  interface ArkEnv {
-    meta(): { $id?: string };
-  }
-}
+import { z } from 'zod';
 
 const Card = z.object({ id: z.string(), name: z.string() }).meta({ $id: 'Card' });
-const Pricing = type({ amount: 'number' }).configure({ $id: 'Pricing' });
+const PricingType = type({ amount: 'number' });
+const { $schema: _dialect, ...pricingSchema } = PricingType.toJsonSchema();
+const Pricing = PricingType.configure({ jsonSchema: { ...pricingSchema, $id: 'Pricing' } });
 
 const getCard = createRoute({
   method: 'get',

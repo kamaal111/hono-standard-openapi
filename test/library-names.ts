@@ -10,6 +10,6 @@ export function listLibraries<T>(
   return LIBRARY_NAMES.flatMap(name => {
     const library = record[name];
 
-    return library == null ? [] : [{ ...library, name }];
+    return library != null ? [{ ...library, name }] : [];
   });
 }

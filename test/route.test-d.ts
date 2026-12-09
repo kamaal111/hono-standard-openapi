@@ -1,7 +1,7 @@
 import type { TypedResponse } from 'hono';
 import { hc } from 'hono/client';
 import { every } from 'hono/combine';
-import { createMiddleware } from 'hono/factory';
+import { defineMiddleware } from 'hono/handler';
 import { z } from 'zod';
 
 import { StandardOpenAPIHono } from '../src/index.ts';
@@ -190,7 +190,7 @@ describe('curried defineOpenAPIRoute', () => {
   });
 
   it('preserves typed middleware contributions', () => {
-    const trace = createMiddleware<{ Variables: { traceId: number } }>(async (c, next) => {
+    const trace = defineMiddleware<{ Variables: { traceId: number } }>(async (c, next) => {
       c.set('traceId', 1);
 
       await next();
@@ -249,11 +249,11 @@ describe('defineOpenAPIRoute environment preservation', () => {
     Bindings: { API_KEY: string };
   }
 
-  const session = createMiddleware<AppEnv>(async (_c, next) => {
+  const session = defineMiddleware<AppEnv>(async (_c, next) => {
     await next();
   });
 
-  const trace = createMiddleware<{ Variables: { traceId: number } }>(async (c, next) => {
+  const trace = defineMiddleware<{ Variables: { traceId: number } }>(async (c, next) => {
     c.set('traceId', 1);
 
     await next();
