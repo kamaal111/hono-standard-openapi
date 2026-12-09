@@ -25,6 +25,62 @@ describe('createRoute', () => {
 
     expectTypeOf(withParam.getRoutingPath()).toEqualTypeOf<'/cards/:cardId'>();
   });
+
+  it('types the routing pattern and named handler parameters for a mixed segment', () => {
+    const route = createRoute({
+      method: 'get',
+      path: '/range/{from}-{to}',
+      responses: { 200: { description: 'ok' } },
+    });
+
+    expectTypeOf(route.getRoutingPath()).toEqualTypeOf<`/range/:${string}{${string}}`>();
+
+    new StandardOpenAPIHono().openapi(route, c => {
+      expectTypeOf(c.req.param()).toEqualTypeOf<{ from: string; to: string }>();
+
+      return c.body(null, 200);
+    });
+  });
+
+  it('keeps the surrounding path segments in a mixed routing pattern', () => {
+    const route = createRoute({
+      method: 'get',
+      path: '/orgs/{orgId}/report-{name}.json/{version}',
+      responses: { 200: { description: 'ok' } },
+    });
+
+    expectTypeOf(route.getRoutingPath()).toEqualTypeOf<`/orgs/:orgId/:${string}{${string}}/:version`>();
+
+    new StandardOpenAPIHono().openapi(route, c => {
+      expectTypeOf(c.req.param()).toEqualTypeOf<{ name: string; orgId: string; version: string }>();
+      expectTypeOf(c.req.param('name')).toEqualTypeOf<string>();
+      expectTypeOf(c.req.param('name.json')).toEqualTypeOf<string | undefined>();
+
+      return c.body(null, 200);
+    });
+  });
+
+  it('distinguishes raw path parameters and validated values in a mixed route and its hook', () => {
+    const route = createRoute({
+      method: 'get',
+      path: '/v1/items/{id}:archive',
+      request: { params: z.object({ id: z.string().transform(Number) }) },
+      responses: { 200: { description: 'ok' } },
+    });
+
+    new StandardOpenAPIHono().openapi(
+      route,
+      c => {
+        expectTypeOf(c.req.param()).toEqualTypeOf<{ id: string }>();
+        expectTypeOf(c.req.valid('param')).toEqualTypeOf<{ id: number }>();
+
+        return c.body(null, 200);
+      },
+      (_result, c) => {
+        expectTypeOf(c.req.param()).toEqualTypeOf<{ id: string }>();
+      },
+    );
+  });
 });
 
 describe('defineOpenAPIRoute', () => {

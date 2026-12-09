@@ -45,6 +45,20 @@ describe('RPC client typing', () => {
     expectTypeOf(await response.json()).toEqualTypeOf<{ name: string }>();
   });
 
+  it('retains the whole-segment client signature when the app adds a mixed template', async () => {
+    const mixed = createRoute({
+      method: 'get',
+      path: '/files/{name}.json',
+      responses: { 200: { description: 'ok' } },
+    });
+
+    const withMixedRoute = app.openapi(mixed, c => c.body(null, 200));
+    const client = hc<typeof withMixedRoute>('http://localhost');
+    const response = await client.users[':id'].$get({ param: { id: '1' } });
+
+    expectTypeOf(await response.json()).toEqualTypeOf<{ name: string }>();
+  });
+
   it('pins the body a route accepts to the schema it documents', () => {
     const client = hc<typeof app>('http://localhost');
 
