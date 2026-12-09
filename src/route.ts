@@ -2,7 +2,8 @@ import type { Hook } from '@hono/standard-validator';
 import type { Env, ValidationTargets } from 'hono';
 import type { H } from 'hono/types';
 
-import type { ConvertPathType, RouteConfigToTypedResponse, RouteEnv, RouteHandler } from './type-inference.ts';
+import { compilePath } from './path-template.ts';
+import type { HandlerPath, RouteConfigToTypedResponse, RouteEnv, RouteHandler, RoutingPath } from './type-inference.ts';
 import type { RouteConfigBase } from './types.ts';
 
 /**
@@ -30,7 +31,7 @@ export interface RouteConfig extends RouteConfigBase {
 export type RouteHook<R extends RouteConfigBase, E extends Env = Env> = Hook<
   unknown,
   E,
-  ConvertPathType<R['path']>,
+  HandlerPath<R['path']>,
   keyof ValidationTargets,
   RouteConfigToTypedResponse<R> | Response | undefined | Promise<RouteConfigToTypedResponse<R> | Response | undefined>
 >;
@@ -79,7 +80,7 @@ export function defineOpenAPIRoute<E extends Env = Env, R extends RouteConfig = 
  */
 export function createRoute<P extends string, R extends Omit<RouteConfig, 'path'> & { path: P }>(
   routeConfig: R,
-): R & { getRoutingPath(): ConvertPathType<R['path']> } {
+): R & { getRoutingPath(): RoutingPath<R['path']> } {
   const routingPath = toRoutingPath(routeConfig.path);
   const route = { ...routeConfig, getRoutingPath: () => routingPath };
 
@@ -88,8 +89,7 @@ export function createRoute<P extends string, R extends Omit<RouteConfig, 'path'
   return route;
 }
 
-/** Rewrites `/cards/{cardId}` as `/cards/:cardId`, the same rewrite `ConvertPathType` describes. */
-export function toRoutingPath<P extends string>(path: P): ConvertPathType<P>;
-export function toRoutingPath(path: string): string {
-  return path.replaceAll(/\/{(.+?)}/g, '/:$1');
+/** Returns the Hono router pattern for the declared OpenAPI path. */
+export function toRoutingPath<P extends string>(path: P): RoutingPath<P> {
+  return compilePath(path).path;
 }

@@ -14,10 +14,37 @@ import type { ContentObject, RouteConfigBase } from './types.ts';
 
 type HasUndefined<T> = undefined extends T ? true : false;
 
-/** Rewrites OpenAPI's `/users/{id}` into the `/users/:id` Hono routes with. */
-export type ConvertPathType<T extends string> = T extends `${infer Start}/{${infer Param}}${infer Rest}`
-  ? `${Start}/:${Param}${ConvertPathType<Rest>}`
-  : T;
+type PathForm = 'client' | 'handler' | 'router';
+
+type HandlerParameters<Segment extends string> = Segment extends `${string}{${infer Name}}${infer Rest}`
+  ? Rest extends `${string}{${string}}${string}`
+    ? `:${Name}/${HandlerParameters<Rest>}`
+    : `:${Name}`
+  : Segment;
+
+type SegmentPath<
+  Segment extends string,
+  Form extends PathForm,
+> = Segment extends `${infer Start}{${infer Name}}${infer Rest}`
+  ? `${Start}${Rest}` extends ''
+    ? `:${Name}`
+    : Form extends 'handler'
+      ? HandlerParameters<Segment>
+      : Form extends 'router'
+        ? `:${string}{${string}}`
+        : Segment
+  : Segment;
+
+type Path<T extends string, Form extends PathForm> = T extends `${infer Segment}/${infer Rest}`
+  ? `${SegmentPath<Segment, Form>}/${Path<Rest, Form>}`
+  : SegmentPath<T, Form>;
+
+/** Hono's client can substitute exactly the placeholders that occupy a whole segment. */
+export type ConvertPathType<T extends string> = Path<T, 'client'>;
+
+export type HandlerPath<T extends string> = Path<T, 'handler'>;
+
+export type RoutingPath<T extends string> = Path<T, 'router'>;
 
 type RequestPart<R extends RouteConfigBase, Part extends string> = R extends { request: infer Request }
   ? Part extends keyof Request
@@ -149,7 +176,7 @@ export type RouteHandlerResponse<R extends RouteConfigBase> =
 
 export type RouteHandler<R extends RouteConfigBase, E extends Env = Env> = Handler<
   E,
-  ConvertPathType<R['path']>,
+  HandlerPath<R['path']>,
   ComputeInput<R>,
   RouteHandlerResponse<R>
 >;

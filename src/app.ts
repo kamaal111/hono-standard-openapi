@@ -1,10 +1,12 @@
 import { type Hook, sValidator } from '@hono/standard-validator';
 import { type Env, Hono, type Schema, type ToSchema, type ValidationTargets } from 'hono';
-import type { BlankInput, BlankSchema, H, Handler, MergePath, MergeSchemaPath } from 'hono/types';
+import type { BlankInput, BlankSchema, H, Handler, MergePath, MergeSchemaPath, RouterRoute } from 'hono/types';
 import { mergePath } from 'hono/utils/url';
 import type { OpenAPIObject } from 'openapi3-ts/oas31';
 
 import { type DocumentConfig, type GeneratorOptions, OpenAPIGenerator } from './generator.ts';
+import { PathTemplateRouter } from './path-router.ts';
+import { compilePath, toOpenAPIPath } from './path-template.ts';
 import { OpenAPIRegistry } from './registry.ts';
 import type { OpenAPIRoute, RouteConfig, RouteHook, RouteMiddlewareList } from './route.ts';
 import { isStandardJSONSchema } from './standard-schema.ts';
@@ -40,10 +42,13 @@ export class StandardOpenAPIHono<
 > extends Hono<E, S, BasePath> {
   readonly defaultHook: StandardOpenAPIHonoOptions<E>['defaultHook'];
   readonly #registry: OpenAPIRegistry;
+  readonly #pathRouter: PathTemplateRouter<[H, RouterRoute]>;
   #parentApp?: StandardOpenAPIHonoParent<E> | undefined;
 
   constructor(init?: HonoInit<E>) {
     super(init);
+    this.#pathRouter = new PathTemplateRouter(this.router);
+    this.router = this.#pathRouter;
     this.#registry = new OpenAPIRegistry();
     this.defaultHook = init?.defaultHook;
   }
@@ -60,6 +65,7 @@ export class StandardOpenAPIHono<
     hook?: RouteHook<R, E>,
   ): StandardOpenAPIHono<E, S & RouteToSchema<R, BasePath>, BasePath> {
     const { hide, middleware, ...documented } = route;
+    const { path, mixedSegments } = compilePath(route.path);
 
     if (hide !== true) {
       this.openAPIRegistry.registerPath({ ...documented, path: mergePath('/', route.path) });
@@ -72,7 +78,9 @@ export class StandardOpenAPIHono<
     };
 
     const methods = [route.method];
-    const paths = [toRoutingPath(route.path)];
+    const paths = [path];
+
+    this.#pathRouter.addSegments(mixedSegments);
 
     for (const middlewareHandler of normalizeMiddleware(middleware)) {
       this.on(methods, paths, middlewareHandler);
@@ -108,11 +116,15 @@ export class StandardOpenAPIHono<
     path: SubPath,
     app: Hono<SubEnv, SubSchema, SubBasePath>,
   ): StandardOpenAPIHono<E, MergeSchemaPath<SubSchema, MergePath<BasePath, SubPath>> & S, BasePath> {
+    if (app.router instanceof PathTemplateRouter) {
+      this.#pathRouter.addSegments(app.router.mixedSegments);
+    }
+
     super.route(path, app);
 
     if (app instanceof StandardOpenAPIHono) {
       app.#parentApp ??= this;
-      const prefix = path.replaceAll(/:([^/]+)/g, '{$1}');
+      const prefix = toOpenAPIPath(path);
       this.openAPIRegistry.absorb(app.openAPIRegistry, routePath => mergePath(prefix, routePath));
     }
 
@@ -255,10 +267,6 @@ function normalizeMiddleware(middleware: RouteConfig['middleware']): H[] {
   }
 
   return [...middleware];
-}
-
-function toRoutingPath(path: string): string {
-  return path.replaceAll(/\/{(.+?)}/g, '/:$1');
 }
 
 /**

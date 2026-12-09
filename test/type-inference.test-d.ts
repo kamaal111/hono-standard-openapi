@@ -26,6 +26,12 @@ describe('ConvertPathType', () => {
   it('rewrites a param whose name has punctuation', () => {
     expectTypeOf<ConvertPathType<'/{user-id}/{file.ext}'>>().toEqualTypeOf<'/:user-id/:file.ext'>();
   });
+
+  it('preserves partial placeholders and converts whole-segment parameters in the same RPC path', () => {
+    expectTypeOf<
+      ConvertPathType<'/orgs/{orgId}/range/{from}-{to}'>
+    >().toEqualTypeOf<'/orgs/:orgId/range/{from}-{to}'>();
+  });
 });
 
 describe('status code keys', () => {
