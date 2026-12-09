@@ -5,6 +5,7 @@ import { mergePath } from 'hono/utils/url';
 import type { OpenAPIObject } from 'openapi3-ts/oas31';
 
 import { type DocumentConfig, type GeneratorOptions, OpenAPIGenerator } from './generator.ts';
+import { createHono5Validator } from './hono5-validator.ts';
 import { PathTemplateRouter } from './path-router.ts';
 import { toOpenAPIPath } from './path-template.ts';
 import { OpenAPIRegistry } from './registry.ts';
@@ -182,7 +183,7 @@ export class StandardOpenAPIHono<
         continue;
       }
 
-      validators.push(sValidator(target, schema, hook));
+      validators.push(createHono5Validator(target, schema, hook) ?? sValidator(target, schema, hook));
     }
 
     const body = request.body;
