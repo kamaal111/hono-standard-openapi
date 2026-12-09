@@ -52,7 +52,7 @@ export function compilePath(path: string): CompiledPath<string> {
       .join('_');
 
     const key = `__openapi_segment_${index}_${encodedSegment}`;
-    const pattern = new RegExp(`^${literals.join(`(${PARAMETER_VALUE})`)}$`, 'g');
+    const pattern = new RegExp(`^${literals.join(`(${PARAMETER_VALUE})`)}$`);
 
     mixedSegments.push({ key, names, pattern });
 

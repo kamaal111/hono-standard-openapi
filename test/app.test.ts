@@ -484,6 +484,30 @@ describe.each(schemaLibraries)('$name validation', library => {
     await expect(response.json()).resolves.toEqual({ body: { name: 'thing' } });
   });
 
+  it('rejects invalid optional JSON without a charset when the declared media type has one', async () => {
+    const app = new StandardOpenAPIHono();
+
+    const route = createRoute({
+      method: 'post',
+      path: '/things',
+      request: {
+        body: { content: { [`${JSON_TYPE}; charset=utf-8`]: { schema: library.createNameSchema() } } },
+      },
+      responses: { 200: { description: 'ok' } },
+    });
+
+    app.openapi(route, c => c.text('ok'));
+
+    const response = await app.request('/things', {
+      body: JSON.stringify({ name: 42 }),
+      headers: { 'content-type': JSON_TYPE },
+      method: 'post',
+    });
+
+    expect(response.status).toBe(400);
+    await expect(response.json()).resolves.toMatchObject({ success: false });
+  });
+
   it('validates form bodies', async () => {
     const app = new StandardOpenAPIHono();
 

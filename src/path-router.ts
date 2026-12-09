@@ -43,7 +43,7 @@ export class PathTemplateRouter<Handler> implements Router<Handler> {
   match(method: string, path: string): Result<Handler> {
     const result = this.#router.match(method, path);
 
-    if (this.#segments.size === 0 || !result[0].some(([, params]) => this.#hasMixedSegment(params))) {
+    if (this.#segments.size === 0 || !this.#hasMixedSegment(result[0])) {
       return result;
     }
 
@@ -64,8 +64,16 @@ export class PathTemplateRouter<Handler> implements Router<Handler> {
     return [result[0].map(([handler, params]) => [handler, this.#expand(Object.entries(params), expandedSegments)])];
   }
 
-  #hasMixedSegment(params: Record<string, string | number>): boolean {
-    return Object.keys(params).some(name => this.#segments.has(name));
+  #hasMixedSegment(matches: Result<Handler>[0]): boolean {
+    for (const [, params] of matches) {
+      for (const name of Object.keys(params)) {
+        if (this.#segments.has(name)) {
+          return true;
+        }
+      }
+    }
+
+    return false;
   }
 
   #expand(captures: Capture[], expandedSegments: Map<MixedSegment, ExpandedSegment>): Params {
@@ -99,14 +107,8 @@ export class PathTemplateRouter<Handler> implements Router<Handler> {
       return cached.parameters;
     }
 
-    const captures: Capture[] = [];
-
-    for (const match of value.matchAll(segment.pattern)) {
-      for (const [index, parameter] of segment.names.entries()) {
-        captures.push([parameter, match[index + 1]]);
-      }
-    }
-
+    const match = segment.pattern.exec(value);
+    const captures = segment.names.map((name, index): Capture => [name, match?.[index + 1]]);
     const parameters = captures.filter(hasValue);
 
     expandedSegments.set(segment, { value, parameters });
