@@ -4,6 +4,11 @@ import type { MixedSegment } from './path-template.ts';
 
 type Capture = [name: string, value: string | undefined];
 
+interface ExpandedSegment {
+  readonly value: string;
+  readonly parameters: readonly [name: string, value: string][];
+}
+
 function hasValue(capture: Capture): capture is [string, string] {
   return capture[1] !== undefined;
 }
@@ -42,6 +47,8 @@ export class PathTemplateRouter<Handler> implements Router<Handler> {
       return result;
     }
 
+    const expandedSegments = new Map<MixedSegment, ExpandedSegment>();
+
     if (result.length === 2) {
       const [matches, values] = result;
 
@@ -49,21 +56,21 @@ export class PathTemplateRouter<Handler> implements Router<Handler> {
         matches.map(([handler, indices]) => {
           const captures = Object.entries(indices).map(([name, index]): Capture => [name, values[index]]);
 
-          return [handler, this.#expand(captures)];
+          return [handler, this.#expand(captures, expandedSegments)];
         }),
       ];
     }
 
-    return [result[0].map(([handler, params]) => [handler, this.#expand(Object.entries(params))])];
+    return [result[0].map(([handler, params]) => [handler, this.#expand(Object.entries(params), expandedSegments)])];
   }
 
   #hasMixedSegment(params: Record<string, string | number>): boolean {
     return Object.keys(params).some(name => this.#segments.has(name));
   }
 
-  #expand(captures: Capture[]): Params {
-    const native: Capture[] = [];
-    const partial: Capture[] = [];
+  #expand(captures: Capture[], expandedSegments: Map<MixedSegment, ExpandedSegment>): Params {
+    const native: [string, string][] = [];
+    const partial: [string, string][] = [];
 
     for (const [name, value] of captures.filter(hasValue)) {
       const segment = this.#segments.get(name);
@@ -73,13 +80,37 @@ export class PathTemplateRouter<Handler> implements Router<Handler> {
         continue;
       }
 
-      for (const match of value.matchAll(segment.pattern)) {
-        for (const [index, parameter] of segment.names.entries()) {
-          partial.push([parameter, match[index + 1]]);
-        }
+      for (const parameter of this.#expandSegment(segment, value, expandedSegments)) {
+        partial.push(parameter);
       }
     }
 
-    return Object.fromEntries(native.concat(partial).filter(hasValue));
+    return Object.fromEntries(native.concat(partial));
+  }
+
+  #expandSegment(
+    segment: MixedSegment,
+    value: string,
+    expandedSegments: Map<MixedSegment, ExpandedSegment>,
+  ): ExpandedSegment['parameters'] {
+    const cached = expandedSegments.get(segment);
+
+    if (cached?.value === value) {
+      return cached.parameters;
+    }
+
+    const captures: Capture[] = [];
+
+    for (const match of value.matchAll(segment.pattern)) {
+      for (const [index, parameter] of segment.names.entries()) {
+        captures.push([parameter, match[index + 1]]);
+      }
+    }
+
+    const parameters = captures.filter(hasValue);
+
+    expandedSegments.set(segment, { value, parameters });
+
+    return parameters;
   }
 }

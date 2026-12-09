@@ -21,6 +21,13 @@ export interface RouteConfig extends RouteConfigBase {
   readonly hide?: boolean | undefined;
 }
 
+interface CompiledRoute {
+  readonly template: string;
+  readonly routing: ReturnType<typeof compilePath>;
+}
+
+const compiledRoutes = new WeakMap<RouteConfig, CompiledRoute>();
+
 /**
  * A hook for one route's validation.
  *
@@ -81,12 +88,21 @@ export function defineOpenAPIRoute<E extends Env = Env, R extends RouteConfig = 
 export function createRoute<P extends string, R extends Omit<RouteConfig, 'path'> & { path: P }>(
   routeConfig: R,
 ): R & { getRoutingPath(): RoutingPath<R['path']> } {
-  const routingPath = toRoutingPath(routeConfig.path);
-  const route = { ...routeConfig, getRoutingPath: () => routingPath };
+  const template = routeConfig.path;
+  const routing = compilePath(template);
+  const route = { ...routeConfig, getRoutingPath: () => routing.path };
 
+  compiledRoutes.set(route, { template, routing });
   Object.defineProperty(route, 'getRoutingPath', { enumerable: false });
 
   return route;
+}
+
+export function getCompiledRoutePath(route: RouteConfig): ReturnType<typeof compilePath> {
+  const template = route.path;
+  const cached = compiledRoutes.get(route);
+
+  return cached?.template === template ? cached.routing : compilePath(template);
 }
 
 /** Returns the Hono router pattern for the declared OpenAPI path. */
