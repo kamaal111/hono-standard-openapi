@@ -1,0 +1,27 @@
+src/path-router.ts
+  s_689f6d9fc54337::t_1b38a3e6a6c12f 110
+  s_689f6d9fc54337::t_7529f713c63670 111
+  s_689f6d9fc54337::t_a73dda0c53f50b 46,67-76
+test/app.test.ts
+  s_689f6d9fc54337::t_553002e3fee1a6 464-479,494-495,499-500
+src/path-template.ts
+  s_689f6d9fc54337::t_1b38a3e6a6c12f 55
+src/app.ts
+  s_689f6d9fc54337::t_1b38a3e6a6c12f 157,162,166,168-174,253-254,258
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "f36e47d57e460ddb291c9c3a1ca5e472dc43225f",
+  "prompts": {},
+  "sessions": {
+    "s_689f6d9fc54337": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25997-3ad3-7a31-b1d2-39c4b5deea42",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": null
+    }
+  }
+}
