@@ -1,0 +1,60 @@
+src/path-router.ts
+  s_88a50ef8cbfc1a::t_ec24e977ae0a75 1-85
+src/path-template.ts
+  s_88a50ef8cbfc1a::t_647c6fe796a169 1-2,4-6,12-16,24-28,31-32,34,39-41,44-45,58-63
+  s_88a50ef8cbfc1a::t_d752382194f871 48
+  s_88a50ef8cbfc1a::t_19525e89afbd2f 17-23
+  s_88a50ef8cbfc1a::t_ec24e977ae0a75 3,49-52,54-55,57
+  s_88a50ef8cbfc1a::t_aad576792c6c2c 7-11,29-30,33,35-38,42-43,46-47,56
+  s_88a50ef8cbfc1a::t_c0fde00c4fea8a 53
+test/path-templates.test.ts
+  s_88a50ef8cbfc1a::t_5de4ff07202038 3,14-17,33,36,136-152
+  s_88a50ef8cbfc1a::t_78e7d2661c5fe8 1,64-71,73-76
+  s_88a50ef8cbfc1a::t_d81372edfce05c 2,7-12,37-43,45-63,77-84,86-94,96-100,119-120,155-166,168-187,189-194
+  s_88a50ef8cbfc1a::t_aad576792c6c2c 44,95,167,188
+  s_88a50ef8cbfc1a::t_24ae9402806ef5 5-6,13,18-25,27-32,34
+  s_88a50ef8cbfc1a::t_c0fde00c4fea8a 26
+  s_88a50ef8cbfc1a::t_19525e89afbd2f 85,101-108,110-112,114-118
+  s_88a50ef8cbfc1a::t_ab6246091e99f9 109,113
+  s_88a50ef8cbfc1a::t_f71aaf3c52ad5c 121-122,124-135,153-154
+  s_88a50ef8cbfc1a::t_7d50758f368d1e 123
+  s_88a50ef8cbfc1a::t_3edd52c0266449 4,72
+  s_88a50ef8cbfc1a::t_e436770d54654e 35
+test/rpc-and-env.test-d.ts
+  s_88a50ef8cbfc1a::t_c0fde00c4fea8a 54
+  s_88a50ef8cbfc1a::t_5de4ff07202038 48-53,55-61
+src/type-inference.ts
+  s_88a50ef8cbfc1a::t_0ddf1c7120ef62 19-23,25-36
+  s_88a50ef8cbfc1a::t_647c6fe796a169 17-18,24,37-47,179
+test/type-inference.test-d.ts
+  s_88a50ef8cbfc1a::t_1efc21c69ca015 31-33
+  s_88a50ef8cbfc1a::t_5de4ff07202038 29-30,34
+src/app.ts
+  s_88a50ef8cbfc1a::t_ec24e977ae0a75 3,8-9,45,50-51,83,119-122
+  s_88a50ef8cbfc1a::t_647c6fe796a169 68,81-82
+  s_88a50ef8cbfc1a::t_19525e89afbd2f 127
+src/route.ts
+  s_88a50ef8cbfc1a::t_aad576792c6c2c 92-94
+  s_88a50ef8cbfc1a::t_0ddf1c7120ef62 6
+  s_88a50ef8cbfc1a::t_647c6fe796a169 5,34,83
+test/route.test-d.ts
+  s_88a50ef8cbfc1a::t_aad576792c6c2c 40
+  s_88a50ef8cbfc1a::t_0b6f89740801cf 28-39,41-43
+  s_88a50ef8cbfc1a::t_5de4ff07202038 44-83
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "3b3635d46e66f8d89d5ded20912833cac14b35a3",
+  "prompts": {},
+  "sessions": {
+    "s_88a50ef8cbfc1a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25947-9c19-7a20-8f6a-c9483bbea684",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": null
+    }
+  }
+}
