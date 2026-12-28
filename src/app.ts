@@ -1,11 +1,12 @@
-import { type Hook, sValidator } from '@hono/standard-validator';
-import { type Env, Hono, type Schema, type ToSchema, type ValidationTargets } from 'hono';
+import type { Hook } from '@hono/standard-validator';
+import type { StandardSchemaV1 } from '@standard-schema/spec';
+import { type Context, type Env, Hono, type Schema, type ToSchema, type ValidationTargets } from 'hono';
 import type { BlankInput, BlankSchema, H, Handler, MergePath, MergeSchemaPath, RouterRoute } from 'hono/types';
 import { mergePath } from 'hono/utils/url';
 import type { OpenAPIObject } from 'openapi3-ts/oas31';
 
 import { type DocumentConfig, type GeneratorOptions, OpenAPIGenerator } from './generator.ts';
-import { createHono5Validator } from './hono5-validator.ts';
+import { createRequestValidator } from './hono5-validator.ts';
 import { PathTemplateRouter } from './path-router.ts';
 import { toOpenAPIPath } from './path-template.ts';
 import { OpenAPIRegistry } from './registry.ts';
@@ -16,20 +17,49 @@ import {
   type RouteHook,
   type RouteMiddlewareList,
 } from './route.ts';
-import { isStandardJSONSchema } from './standard-schema.ts';
+import { isStandardJSONSchema, type StandardSchema } from './standard-schema.ts';
 import type { RouteEnv, RouteHandler, RoutesToSchema, RouteToSchema } from './type-inference.ts';
 import { type ContentObject, PARAMETER_SOURCES, type RouteRequest } from './types.ts';
 
 export interface StandardOpenAPIHonoOptions<E extends Env> {
   /** Runs for every validation on this app, and on apps mounted under it that define none. */
   readonly defaultHook?: Hook<unknown, E, string>;
+  /** Resolve options for each Standard Schema validation after route middleware runs. */
+  readonly validationOptions?: (c: Context<E>) => StandardSchemaV1.Options | undefined;
 }
 
 type HonoInit<E extends Env> = ConstructorParameters<typeof Hono<E>>[0] & StandardOpenAPIHonoOptions<E>;
 
-/** Any app, whatever it was parameterized with — used where apps are handled as peers. */
-interface StandardOpenAPIHonoParent<E extends Env> {
-  getDefaultHook(visited?: Set<StandardOpenAPIHonoParent<E>>): Hook<unknown, E, string> | undefined;
+interface ValidationSettings<E extends Env> {
+  readonly options: StandardOpenAPIHonoOptions<E>;
+  parent?: ValidationSettings<E>;
+}
+
+function inherited<E extends Env, T>(
+  settings: ValidationSettings<E>,
+  select: (options: StandardOpenAPIHonoOptions<E>) => T | undefined,
+): T | undefined {
+  const local = select(settings.options);
+
+  if (local != null || settings.parent == null) {
+    return local;
+  }
+
+  const visited = new Set([settings]);
+  let current: ValidationSettings<E> | undefined = settings.parent;
+
+  while (current != null && !visited.has(current)) {
+    const value = select(current.options);
+
+    if (value != null) {
+      return value;
+    }
+
+    visited.add(current);
+    current = current.parent;
+  }
+
+  return undefined;
 }
 
 const JSON_CONTENT_TYPE = /^application\/([a-z\-.]+\+)?json/;
@@ -48,9 +78,10 @@ export class StandardOpenAPIHono<
   BasePath extends string = '/',
 > extends Hono<E, S, BasePath> {
   readonly defaultHook: StandardOpenAPIHonoOptions<E>['defaultHook'];
+  readonly validationOptions: StandardOpenAPIHonoOptions<E>['validationOptions'];
   readonly #registry: OpenAPIRegistry;
   readonly #pathRouter: PathTemplateRouter<[H, RouterRoute]>;
-  #parentApp?: StandardOpenAPIHonoParent<E> | undefined;
+  readonly #settings: ValidationSettings<E> = { options: this };
 
   constructor(init?: HonoInit<E>) {
     super(init);
@@ -58,6 +89,7 @@ export class StandardOpenAPIHono<
     this.router = this.#pathRouter;
     this.#registry = new OpenAPIRegistry();
     this.defaultHook = init?.defaultHook;
+    this.validationOptions = init?.validationOptions;
   }
 
   /** Routes and components recorded for this app's document. */
@@ -130,7 +162,7 @@ export class StandardOpenAPIHono<
     super.route(path, app);
 
     if (app instanceof StandardOpenAPIHono) {
-      app.#parentApp ??= this;
+      app.#settings.parent ??= this.#settings;
       const prefix = toOpenAPIPath(path);
       this.openAPIRegistry.absorb(app.openAPIRegistry, routePath => mergePath(prefix, routePath));
     }
@@ -155,24 +187,8 @@ export class StandardOpenAPIHono<
   }
 
   /** The nearest hook, preferring this app's own and falling back to the app it is mounted under. */
-  getDefaultHook(visited?: Set<StandardOpenAPIHonoParent<E>>): Hook<unknown, E, string> | undefined {
-    if (this.defaultHook != null) {
-      return this.defaultHook;
-    }
-
-    if (visited == null && this.#parentApp == null) {
-      return undefined;
-    }
-
-    const visitedApps = visited ?? new Set<StandardOpenAPIHonoParent<E>>();
-
-    if (visitedApps.has(this)) {
-      return undefined;
-    }
-
-    visitedApps.add(this);
-
-    return this.#parentApp?.getDefaultHook(visitedApps);
+  getDefaultHook(): Hook<unknown, E, string> | undefined {
+    return inherited(this.#settings, options => options.defaultHook);
   }
 
   #buildValidators(request: RouteRequest | undefined, hook: Hook<unknown, E, string>): Handler<E, string>[] {
@@ -182,6 +198,12 @@ export class StandardOpenAPIHono<
 
     const validators: Handler<E, string>[] = [];
 
+    const getResolver = () => inherited(this.#settings, options => options.validationOptions);
+
+    const build = (target: keyof ValidationTargets, schema: StandardSchema) => {
+      return createRequestValidator(target, schema, hook, getResolver);
+    };
+
     for (const { key, target } of VALIDATED_PARTS) {
       const schema = request[key];
 
@@ -189,13 +211,13 @@ export class StandardOpenAPIHono<
         continue;
       }
 
-      validators.push(createHono5Validator(target, schema, hook) ?? sValidator(target, schema, hook));
+      validators.push(build(target, schema));
     }
 
     const body = request.body;
 
     if (body != null) {
-      validators.push(...buildBodyValidators(body.content, body.required === true, hook));
+      validators.push(...buildBodyValidators(body.content, body.required === true, build));
     }
 
     return validators;
@@ -212,7 +234,7 @@ const VALIDATED_PARTS = [
 function buildBodyValidators<E extends Env>(
   content: ContentObject,
   required: boolean,
-  hook: Hook<unknown, E, string>,
+  build: (target: keyof ValidationTargets, schema: StandardSchema) => Handler<E, string>,
 ): Handler<E, string>[] {
   const validators: Handler<E, string>[] = [];
 
@@ -233,7 +255,7 @@ function buildBodyValidators<E extends Env>(
       continue;
     }
 
-    const validator = sValidator(target, schema, hook);
+    const validator = build(target, schema);
     validators.push(required ? validator : skipWhenBodyAbsent(validator, mediaType, target));
   }
 

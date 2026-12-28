@@ -204,11 +204,25 @@ responses: {
 The generated document puts it at
 `paths./cards/{cardId}.get.responses.200.content.application/json.example`.
 
+## Pass options to Standard Schema validation
+
+Use `validationOptions` to supply request-specific options after middleware runs. The callback runs for each validation target. Mounted routers inherit the nearest callback unless they define their own.
+
+```ts
+const app = new StandardOpenAPIHono<{ Variables: { locale: string } }>({
+  validationOptions: c => ({ libraryOptions: { locale: c.get('locale') } }),
+});
+```
+
+Your schema decides how to interpret these values. Returning `undefined` passes no options to the schema. Document generation has its own `libraryOptions` in the second argument to `getOpenAPIDocument`.
+
 ## Handle validation errors
 
-Requests use [`@hono/standard-validator`](https://www.npmjs.com/package/@hono/standard-validator).
+Request errors follow [`@hono/standard-validator`](https://www.npmjs.com/package/@hono/standard-validator).
 Failures return its standard `400` JSON body with `success: false`, the raw `data`, and an `error`
-array. Header schema property names must be lowercase because Hono normalizes request headers. Set
+array. With `validationOptions` configured, header failures return empty data and a generic `Invalid headers` error to protect credentials. Hooks still receive the full validation result.
+
+Header schema property names must be lowercase because Hono normalizes request headers. Set
 `defaultHook` on the app to return your own error shape consistently across routes:
 
 ```ts

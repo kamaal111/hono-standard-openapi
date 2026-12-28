@@ -40,6 +40,7 @@ export function isStandardJSONSchema<T>(value: T): value is T & StandardSchema {
 export function validateWithStandardSchema<V>(
   schema: StandardSchemaV1,
   value: V,
+  options?: StandardSchemaV1.Options,
 ): StandardSchemaV1.Result<unknown> | Promise<StandardSchemaV1.Result<unknown>> {
-  return schema['~standard'].validate(value);
+  return schema['~standard'].validate(value, options);
 }

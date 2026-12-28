@@ -31,6 +31,62 @@ describe('RPC client typing', () => {
     .openapi(create, c => c.json({ id: '1' }, 200))
     .openapi(read, c => c.json({ name: 'Ada' }, 200));
 
+  describe('validationOptions', () => {
+    interface AppEnv {
+      Variables: { tenant: string };
+      Bindings: { region: string };
+    }
+
+    it('infers variables and bindings in the resolver and preserves handler and RPC types', async () => {
+      const configured = new StandardOpenAPIHono<AppEnv>({
+        validationOptions: c => {
+          expectTypeOf(c.get('tenant')).toEqualTypeOf<string>();
+          expectTypeOf(c.env.region).toEqualTypeOf<string>();
+
+          return { libraryOptions: { tenant: c.get('tenant') } };
+        },
+      }).openapi(create, c => {
+        expectTypeOf(c.req.valid('json')).toEqualTypeOf<{ name: string }>();
+        expectTypeOf(c.get('tenant')).toEqualTypeOf<string>();
+        expectTypeOf(c.env.region).toEqualTypeOf<string>();
+
+        return c.json({ id: c.req.valid('json').name }, 200);
+      });
+
+      const client = hc<typeof configured>('http://localhost');
+      const response = await client.users.$post({ json: { name: 'Ada' } });
+
+      expectTypeOf(response.status).toEqualTypeOf<200>();
+      expectTypeOf(await response.json()).toEqualTypeOf<{ id: string }>();
+
+      // @ts-expect-error The RPC request must still match the route's input schema.
+      await client.users.$post({ json: { name: 123 } });
+    });
+
+    it('rejects unknown context variables and invalid Standard Schema options', () => {
+      new StandardOpenAPIHono<AppEnv>({
+        validationOptions: c => {
+          // @ts-expect-error Only declared context variables are available.
+          c.get('missing');
+
+          return undefined;
+        },
+      });
+
+      new StandardOpenAPIHono<AppEnv>({
+        // @ts-expect-error Standard Schema expects a record of library options.
+        validationOptions: () => ({ libraryOptions: 'invalid' }),
+      });
+    });
+
+    it('rejects a handler response that violates the declared schema', () => {
+      const configured = new StandardOpenAPIHono<AppEnv>({ validationOptions: () => undefined });
+
+      // @ts-expect-error The response schema requires a string ID.
+      configured.openapi(create, c => c.json({ id: 123 }, 200));
+    });
+  });
+
   it('types the request body a route accepts', async () => {
     const client = hc<typeof app>('http://localhost');
     const response = await client.users.$post({ json: { name: 'Ada' } });
