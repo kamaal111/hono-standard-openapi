@@ -4,18 +4,23 @@ import type { JSONSchema, StandardSchema } from '../src/standard-schema.ts';
 import type { RouteConfigBase } from '../src/types.ts';
 
 interface SchemaDocuments {
+  readonly validate?: StandardSchema['~standard']['validate'];
   readonly input?: JSONSchema;
   readonly output?: JSONSchema;
 }
 
-export function standardSchema({ input = {}, output = input }: SchemaDocuments): StandardSchema {
+export function standardSchema({
+  input = {},
+  output = input,
+  validate = value => ({ value }),
+}: SchemaDocuments): StandardSchema {
   return {
     '~standard': {
       jsonSchema: {
         input: () => input,
         output: () => output,
       },
-      validate: value => ({ value }),
+      validate,
       vendor: 'test',
       version: 1,
     },
