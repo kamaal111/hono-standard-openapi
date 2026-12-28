@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/kamaal111/hono-standard-openapi/compare/0.2.3...0.3.0) (2026-12-28)
+
+
+### Features
+
+* pass request-specific options to Standard Schema validation ([70ce4d6](https://github.com/kamaal111/hono-standard-openapi/commit/70ce4d6f4e901cb76b3dddf70040ab2ab29d95f3))
+
 ## [0.2.3](https://github.com/kamaal111/hono-standard-openapi/compare/0.2.2...0.2.3) (2026-12-09)
 
 
