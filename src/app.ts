@@ -9,6 +9,7 @@ import { type DocumentConfig, type GeneratorOptions, OpenAPIGenerator } from './
 import { createRequestValidator } from './hono5-validator.ts';
 import { PathTemplateRouter } from './path-router.ts';
 import { toOpenAPIPath } from './path-template.ts';
+import { checkNames, type OpenAPIPlugin, provideOptions, validationResolver } from './plugin.ts';
 import { OpenAPIRegistry } from './registry.ts';
 import {
   getCompiledRoutePath,
@@ -22,6 +23,8 @@ import type { RouteEnv, RouteHandler, RoutesToSchema, RouteToSchema } from './ty
 import { type ContentObject, PARAMETER_SOURCES, type RouteRequest } from './types.ts';
 
 export interface StandardOpenAPIHonoOptions<E extends Env> {
+  /** Install plugins in declaration order. Parent plugins also apply to mounted OpenAPI routes. */
+  readonly plugins?: readonly OpenAPIPlugin<E>[];
   /** Runs for every validation on this app, and on apps mounted under it that define none. */
   readonly defaultHook?: Hook<unknown, E, string>;
   /** Resolve options for each Standard Schema validation after route middleware runs. */
@@ -79,6 +82,9 @@ export class StandardOpenAPIHono<
 > extends Hono<E, S, BasePath> {
   readonly defaultHook: StandardOpenAPIHonoOptions<E>['defaultHook'];
   readonly validationOptions: StandardOpenAPIHonoOptions<E>['validationOptions'];
+  readonly #plugins: readonly OpenAPIPlugin<E>[];
+  // Index the first route entry after user middleware, including routes mounted from children.
+  readonly #entries = new Map<number, { route: RouteConfig; names: string[] }>();
   readonly #registry: OpenAPIRegistry;
   readonly #pathRouter: PathTemplateRouter<[H, RouterRoute]>;
   readonly #settings: ValidationSettings<E> = { options: this };
@@ -90,6 +96,18 @@ export class StandardOpenAPIHono<
     this.#registry = new OpenAPIRegistry();
     this.defaultHook = init?.defaultHook;
     this.validationOptions = init?.validationOptions;
+    this.#plugins = init?.plugins ?? [];
+    checkNames(this.#plugins.map(plugin => plugin.name));
+
+    for (const plugin of this.#plugins) {
+      if (plugin.middleware) {
+        this.use(plugin.middleware);
+      }
+
+      if (plugin.validationOptions) {
+        this.use(provideOptions(plugin.validationOptions));
+      }
+    }
   }
 
   /** Routes and components recorded for this app's document. */
@@ -123,6 +141,12 @@ export class StandardOpenAPIHono<
 
     for (const middlewareHandler of normalizeMiddleware(middleware)) {
       this.on(methods, paths, middlewareHandler);
+    }
+
+    this.#entries.set(this.routes.length, { route, names: this.#plugins.map(plugin => plugin.name) });
+
+    for (const handler of this.#select(route)) {
+      this.on(methods, paths, handler);
     }
 
     for (const validator of this.#buildValidators(route.request, effectiveHook)) {
@@ -159,7 +183,34 @@ export class StandardOpenAPIHono<
       this.#pathRouter.addSegments(app.router.mixedSegments);
     }
 
-    super.route(path, app);
+    if (app instanceof StandardOpenAPIHono) {
+      // Hono copies the route table on mount. Decorate a clone so the child stays reusable.
+      checkNames([...this.#plugins, ...app.#plugins].map(plugin => plugin.name));
+
+      const mounted = app.basePath('/');
+      mounted.routes = [];
+      const offset = this.routes.length;
+
+      for (const [index, entry] of app.routes.entries()) {
+        const registration = app.#entries.get(index);
+
+        if (registration) {
+          const names = [...this.#plugins.map(plugin => plugin.name), ...registration.names];
+          checkNames(names);
+          this.#entries.set(offset + mounted.routes.length, { route: registration.route, names });
+
+          for (const handler of this.#select(registration.route)) {
+            mounted.routes.push({ ...entry, handler });
+          }
+        }
+
+        mounted.routes.push(entry);
+      }
+
+      super.route(path, mounted);
+    } else {
+      super.route(path, app);
+    }
 
     if (app instanceof StandardOpenAPIHono) {
       app.#settings.parent ??= this.#settings;
@@ -191,6 +242,10 @@ export class StandardOpenAPIHono<
     return inherited(this.#settings, options => options.defaultHook);
   }
 
+  #select(route: RouteConfig) {
+    return this.#plugins.map(plugin => plugin.routeMiddleware?.(route)).filter(handler => handler != null);
+  }
+
   #buildValidators(request: RouteRequest | undefined, hook: Hook<unknown, E, string>): Handler<E, string>[] {
     if (request == null) {
       return [];
@@ -198,7 +253,12 @@ export class StandardOpenAPIHono<
 
     const validators: Handler<E, string>[] = [];
 
-    const getResolver = () => inherited(this.#settings, options => options.validationOptions);
+    const getResolver = (c: Context<E>) => {
+      return validationResolver(
+        c,
+        inherited(this.#settings, options => options.validationOptions),
+      );
+    };
 
     const build = (target: keyof ValidationTargets, schema: StandardSchema) => {
       return createRequestValidator(target, schema, hook, getResolver);

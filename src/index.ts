@@ -7,3 +7,5 @@ export { createRoute, defineOpenAPIRoute, type OpenAPIRoute } from './route.ts';
 export type { RouteConfigToTypedResponse } from './type-inference.ts';
 
 export type { SchemaOrReference } from './types.ts';
+
+export type { OpenAPIPlugin } from './plugin.ts';
