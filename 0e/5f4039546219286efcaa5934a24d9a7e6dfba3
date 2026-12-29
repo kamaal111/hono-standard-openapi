@@ -1,0 +1,19 @@
+README.md
+  s_53e2532c78e823::t_342571d677a9c4 262-263
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0e5f4039546219286efcaa5934a24d9a7e6dfba3",
+  "prompts": {},
+  "sessions": {
+    "s_53e2532c78e823": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c3c7-415d-7391-8e32-e2766855aa56",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
