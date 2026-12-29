@@ -259,6 +259,8 @@ that needs the document directly, call `app.getOpenAPIDocument(config)` with the
 
 ## Guides
 
+- [Version an API with `@kamaalio/api-versioning`](https://github.com/kamaal111/api-versioning#hono-standard-openapi)
+  to validate requests, adapt responses, and generate an OpenAPI document for each version.
 - [Compose schemas](./docs/composing-schemas.md): combine several schemas — possibly from different
   libraries — into one response with `allOf` and `objectSchema`.
 - [Use ArkType](./docs/arktype.md): native JSON Schema, components, multiple responses, and errors.
