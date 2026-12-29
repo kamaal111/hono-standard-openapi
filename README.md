@@ -14,6 +14,7 @@ validator. Routes validate requests, infer handler types, and generate a matchin
 - [Add response examples](#add-response-examples)
 - [Handle validation errors](#handle-validation-errors)
 - [Read the OpenAPI document](#read-the-openapi-document)
+- [Plugins](#plugins)
 - [Composing schemas](./docs/composing-schemas.md)
 - [Using ArkType](./docs/arktype.md)
 - [Using Zod](./docs/zod.md)
@@ -256,6 +257,25 @@ curl http://localhost:3000/openapi.json
 
 Use that JSON endpoint as the input to Swagger UI, Scalar, or an OpenAPI code generator. For code
 that needs the document directly, call `app.getOpenAPIDocument(config)` with the same configuration.
+
+## Plugins
+
+Use `middleware` for every request, `routeMiddleware` to select handlers at registration, and `validationOptions` to pass request data to Standard Schema.
+
+```ts
+import { StandardOpenAPIHono, type OpenAPIPlugin } from '@kamaalio/hono-standard-openapi';
+
+const locale: OpenAPIPlugin = {
+  name: 'locale',
+  validationOptions: c => ({
+    libraryOptions: { locale: c.req.header('Accept-Language') },
+  }),
+};
+
+const app = new StandardOpenAPIHono({ plugins: [locale] });
+```
+
+Plugins run in declaration order. Use unique names across each mounted route. Route middleware runs after the route's own middleware and before validation. Later plugins override earlier validation keys, and explicit app options take precedence.
 
 ## Guides
 

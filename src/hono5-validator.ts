@@ -27,7 +27,7 @@ export function createRequestValidator<E extends Env>(
   target: keyof ValidationTargets,
   schema: StandardSchema,
   hook: Hook<unknown, E, string>,
-  getResolver: () => ((c: Context<E>) => StandardSchemaV1.Options | undefined) | undefined,
+  getResolver: (context: Context<E>) => ((c: Context<E>) => StandardSchemaV1.Options | undefined) | undefined,
 ): Handler<E, string> {
   const useNative = supportsHono5Validation && (target === 'query' || target === 'param');
 
@@ -49,7 +49,7 @@ export function createRequestValidator<E extends Env>(
   };
 
   const native = validator(target, (data, c: Context<E, string>) => {
-    const result = validateWithStandardSchema(schema, data, getResolver()?.(c));
+    const result = validateWithStandardSchema(schema, data, getResolver(c)?.(c));
 
     if (hasThen(result)) {
       return Promise.resolve(result).then(resolved => validate(data, c, resolved));
@@ -64,7 +64,7 @@ export function createRequestValidator<E extends Env>(
 
   const standard = sValidator(target, schema, hook);
 
-  return (c, next) => (getResolver() == null ? standard(c, next) : native(c, next));
+  return (c, next) => (getResolver(c) == null ? standard(c, next) : native(c, next));
 }
 
 function finishValidation<E extends Env>(
