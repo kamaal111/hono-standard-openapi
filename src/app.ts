@@ -5,6 +5,7 @@ import type { BlankInput, BlankSchema, H, Handler, MergePath, MergeSchemaPath, R
 import { mergePath } from 'hono/utils/url';
 import type { OpenAPIObject } from 'openapi3-ts/oas31';
 
+import { publisher, type PublishOptions } from './documents.ts';
 import { type DocumentConfig, type GeneratorOptions, OpenAPIGenerator } from './generator.ts';
 import { createRequestValidator } from './hono5-validator.ts';
 import { PathTemplateRouter } from './path-router.ts';
@@ -224,6 +225,11 @@ export class StandardOpenAPIHono<
   /** Builds the document for everything registered so far. */
   getOpenAPIDocument(config: DocumentConfig, generatorConfig: GeneratorOptions = {}): OpenAPIObject {
     return new OpenAPIGenerator(this.openAPIRegistry, generatorConfig).generateDocument(config);
+  }
+
+  /** Bind metadata and formats once for HTTP routes and static exports. */
+  documents(config: DocumentConfig, options: PublishOptions = {}) {
+    return publisher(() => this.getOpenAPIDocument(config, options.generatorOptions), options);
   }
 
   /** Serves the document as JSON at `path`. */
