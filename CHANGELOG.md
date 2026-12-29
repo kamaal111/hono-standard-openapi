@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0](https://github.com/kamaal111/hono-standard-openapi/compare/0.3.0...0.4.0) (2026-12-29)
+
+
+### Features
+
+* support plugins on OpenAPI routes and mounted routers ([6fbe9ae](https://github.com/kamaal111/hono-standard-openapi/commit/6fbe9aef8b4690db356b91de98f7464cf18bf42e))
+
 ## [0.3.0](https://github.com/kamaal111/hono-standard-openapi/compare/0.2.3...0.3.0) (2026-12-28)
 
 
