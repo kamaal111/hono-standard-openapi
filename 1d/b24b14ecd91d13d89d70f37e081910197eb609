@@ -1,0 +1,33 @@
+src/hono5-validator.ts
+  s_69bf72ab2e6cc4::t_82e6437eff6d55 30,52,67
+src/plugin.ts
+  s_69bf72ab2e6cc4::t_517b739ba1ccd0 1-72
+src/app.ts
+  s_69bf72ab2e6cc4::t_18a41884fe1c90 12,26-27,85-87,99-110,146-151,186-213,245-248,256-261
+test/plugins.test-d.ts
+  s_69bf72ab2e6cc4::t_06436bf4daf724 1-11
+README.md
+  s_69bf72ab2e6cc4::t_6956e2ba582497 271-289
+src/index.ts
+  s_69bf72ab2e6cc4::t_cb156108f9f5df 10-11
+package.json
+  s_69bf72ab2e6cc4::t_c0b223020de69c 38
+test/plugins.test.ts
+  s_69bf72ab2e6cc4::t_ff4e245a178a01 1-94
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "1db24b14ecd91d13d89d70f37e081910197eb609",
+  "prompts": {},
+  "sessions": {
+    "s_69bf72ab2e6cc4": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c352-8c0b-7d33-a927-0e61fe0a5dd6",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
