@@ -258,6 +258,26 @@ curl http://localhost:3000/openapi.json
 Use that JSON endpoint as the input to Swagger UI, Scalar, or an OpenAPI code generator. For code
 that needs the document directly, call `app.getOpenAPIDocument(config)` with the same configuration.
 
+### Publish JSON and YAML
+
+Install `js-yaml` for YAML output. JSON works without it.
+
+```ts
+const documents = app.documents(
+  { openapi: '3.1.1', info: { title: 'Users', version: '1' } },
+  {
+    formats: ['json', 'yaml'],
+    schemaMetadata: { User: { description: 'A registered user.' } },
+  },
+);
+
+documents.mount(app, '/openapi', { aliases: ['/spec'] });
+const yaml = await documents.render('yaml');
+```
+
+Both `/openapi.yaml` and `/spec.yaml` serve the same YAML as the static export.
+Omit `formats` to serve JSON only.
+
 ## Plugins
 
 Use `middleware` for every request, `routeMiddleware` to select handlers at registration, and `validationOptions` to pass request data to Standard Schema.
