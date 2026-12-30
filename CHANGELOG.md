@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.0](https://github.com/kamaal111/hono-standard-openapi/compare/0.6.0...0.7.0) (2026-12-30)
+
+
+### Features
+
+* transform individual schemas and stream typed JSON ([749ec67](https://github.com/kamaal111/hono-standard-openapi/commit/749ec674280b5d8268ed4bcff47f29fae563ce86))
+
 ## [0.6.0](https://github.com/kamaal111/hono-standard-openapi/compare/0.5.0...0.6.0) (2026-12-30)
 
 
