@@ -59,3 +59,21 @@ const withLoyaltyTier = allOf([Order, objectSchema({ customer: LoyaltyTierSchema
 The instance's `customer` value must now satisfy both `Order`'s own constraints on `customer` and
 `LoyaltyTierSchema` — ordinary JSON Schema `allOf` semantics, applied independently per property, so
 neither schema needs to know the other's shape.
+
+## Preserve a named response
+
+Pass an existing object first to retain its component name, examples, field descriptions and optional fields.
+
+```ts
+import { arraySchema, objectSchema } from '@kamaalio/hono-standard-openapi';
+import { z } from 'zod';
+
+const User = z.object({ id: z.string() });
+const Page = z.object({ users: z.array(User), cursor: z.string().optional() }).meta({ $id: 'Page' });
+const response = objectSchema(Page, {
+  users: arraySchema(User),
+  cursor: Page.shape.cursor,
+});
+```
+
+Declare every field. The base supplies the document and field presence rules. Each member validates its own value once. Keep whole-object refinements in the producer or input schema.
