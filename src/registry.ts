@@ -91,7 +91,11 @@ export class OpenAPIRegistry {
   }
 
   /** Copies another registry's definitions into this one, optionally re-rooting its routes. */
-  absorb(registry: OpenAPIRegistry, mapPath: (path: string) => string): void {
+  absorb(
+    registry: OpenAPIRegistry,
+    mapPath: (path: string) => string,
+    routes?: ReadonlyMap<RouteConfigBase, RouteConfigBase>,
+  ): void {
     for (const definition of registry.definitions) {
       switch (definition.type) {
         case 'component':
@@ -101,7 +105,9 @@ export class OpenAPIRegistry {
           this.register(definition.name, definition.schema);
           break;
         case 'route':
-          this.registerPath({ ...definition.route, path: mapPath(definition.route.path) });
+          this.registerPath(
+            routes?.get(definition.route) ?? { ...definition.route, path: mapPath(definition.route.path) },
+          );
           break;
         case 'webhook':
           this.registerWebhook({ ...definition.webhook, path: mapPath(definition.webhook.path) });

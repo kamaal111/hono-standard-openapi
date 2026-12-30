@@ -8,6 +8,8 @@ import type { RouteConfig } from './route.ts';
 export interface OpenAPIPlugin<E extends Env = Env> {
   /** Unique name across the plugins applied to a route, including those on parent routers. */
   readonly name: string;
+  /** Return request and response schemas before validation and documentation. Treat the input as immutable. */
+  readonly transformRoute?: (route: RouteConfig) => Pick<RouteConfig, 'request' | 'responses'>;
   /** Run on every request under this app, including requests to mounted routers. */
   readonly middleware?: MiddlewareHandler<E>;
   /**

@@ -280,6 +280,25 @@ Omit `formats` to serve JSON only.
 
 ## Plugins
 
+Use `transformRoute` to replace request or response schemas before validation and documentation.
+Return a copy so a shared child keeps its original contract on other mounts.
+
+```ts
+const app = new StandardOpenAPIHono({
+  plugins: [
+    {
+      name: 'search',
+      transformRoute(route) {
+        if (route.request?.query !== searchQuery) return route;
+        return { ...route, request: { ...route.request, query: localizedSearchQuery } };
+      },
+    },
+  ],
+});
+```
+
+Keep the types used by the handler compatible with the original route.
+
 Use `middleware` for every request, `routeMiddleware` to select handlers at registration, and `validationOptions` to pass request data to Standard Schema.
 
 ```ts
