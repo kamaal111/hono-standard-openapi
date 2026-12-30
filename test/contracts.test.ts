@@ -176,6 +176,15 @@ test('streams a backup with request-scoped item transforms and commit', async ()
   const app = new StandardOpenAPIHono({
     plugins: [
       { name: 'first', transformStream: () => undefined },
+      {
+        name: 'values',
+        transformStream: () => {
+          const identity = (_key: string, value: Parameters<(typeof schema)['~standard']['validate']>[0]) => value;
+          identity.fields = true;
+
+          return identity;
+        },
+      },
       { name: 'second', transformStream: () => (field, item) => ({ field, item }) },
     ],
   });
@@ -245,4 +254,33 @@ test('cancels the iterator and propagates encoding and commit errors', async () 
   expect(await (await app.request('/empty')).json()).toEqual({});
   await expect((await app.request('/bad')).text()).rejects.toThrow('Invalid JSON');
   await expect((await app.request('/fail')).text()).rejects.toThrow('commit');
+});
+
+test('rejects root arrays and signals cancelled producers', async () => {
+  const app = new StandardOpenAPIHono();
+  const stream = jsonStream(schema);
+  app.onError(e => new Response(e.message, { status: 500 }));
+  app.get('/root', c => stream.sendFields(c, [], 200));
+  let stopped = false;
+  app.get('/pending', c => {
+    return stream.sendFields(
+      c,
+      {
+        cards: async function* (signal: AbortSignal) {
+          signal.addEventListener('abort', () => {
+            stopped = true;
+          });
+          yield 1;
+        },
+      },
+      200,
+    );
+  });
+  expect((await app.request('/root')).status).toBe(500);
+  const reader = (await app.request('/pending')).body?.getReader();
+  assert(reader);
+  await reader.read();
+  await reader.read();
+  await reader.cancel();
+  expect(stopped).toBe(true);
 });

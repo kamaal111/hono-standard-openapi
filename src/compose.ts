@@ -16,7 +16,9 @@ type Combined<S extends readonly Schema[], K extends SchemaIO> = S extends reado
   ? Value<First, K> & Combined<Rest, K>
   : unknown;
 
-type Fields<S extends Record<string, Schema>, K extends SchemaIO> = { -readonly [P in keyof S]: Value<S[P], K> };
+type Fields<S extends Record<string, Schema>, K extends SchemaIO, O, N> = {
+  -readonly [P in keyof S as P extends O ? never : P]: Value<S[P], K> | (P extends N ? null : never);
+} & { -readonly [P in keyof S as P extends O ? P : never]?: Value<S[P], K> | (P extends N ? null : never) };
 
 type Raw = Schema.InferInput<Schema>;
 
@@ -90,8 +92,14 @@ function merge(left: Raw, right: Raw): Schema.Result<Raw> {
 }
 
 type Composite =
+  | { readonly kind: 'array'; readonly items: Schema }
   | { readonly kind: typeof COMPOSITE_KINDS.ALL_OF; readonly schemas: readonly SchemaOrReference[] }
-  | { readonly kind: typeof COMPOSITE_KINDS.OBJECT; readonly properties: Readonly<Record<string, SchemaOrReference>> };
+  | {
+      readonly kind: typeof COMPOSITE_KINDS.OBJECT;
+      readonly optional: readonly string[];
+      readonly nullable: readonly string[];
+      readonly properties: Readonly<Record<string, SchemaOrReference>>;
+    };
 
 /**
  * Several schemas presented to the document as one `allOf`, or several properties presented as one
@@ -156,19 +164,27 @@ export function allOf(schemas: readonly SchemaOrReference[]): ComposedSchema {
 }
 
 /**
- * Builds an object schema out of independently-converted properties, every one required.
+ * Builds an object schema out of independently-converted properties, required unless listed as optional.
  *
  * With Standard Schema members, validation issues include the property name.
  * Exists to nest a schema from one library inside a property of an object described by another —
  * for example, folding an app-supplied extension under the `user` key of a base response that
  * {@link allOf} then composes with the rest of that response.
  */
-export function objectSchema<const S extends Record<string, Schema>>(
+export function objectSchema<
+  const S extends Record<string, Schema>,
+  O extends keyof S & string = never,
+  N extends keyof S & string = never,
+>(
   properties: S,
-): Contract<Fields<S, 'input'>, Fields<S, 'output'>>;
+  options?: { optional?: readonly O[]; nullable?: readonly N[] },
+): Contract<Fields<S, 'input', O, N>, Fields<S, 'output', O, N>>;
 export function objectSchema(properties: Readonly<Record<string, SchemaOrReference>>): ComposedSchema;
-export function objectSchema(properties: Readonly<Record<string, SchemaOrReference>>): ComposedSchema {
-  const composite: ComposedSchema = { [COMPOSE]: { kind: COMPOSITE_KINDS.OBJECT, properties } };
+export function objectSchema(
+  properties: Readonly<Record<string, SchemaOrReference>>,
+  { optional = [], nullable = [] }: { optional?: readonly string[]; nullable?: readonly string[] } = {},
+): ComposedSchema {
+  const composite: ComposedSchema = { [COMPOSE]: { kind: COMPOSITE_KINDS.OBJECT, properties, optional, nullable } };
   const members = new Map<string, Schema>();
 
   for (const [key, schema] of Object.entries(properties)) {
@@ -190,7 +206,16 @@ export function objectSchema(properties: Readonly<Record<string, SchemaOrReferen
 
       for (const [key, schema] of members) {
         if (!Object.hasOwn(value, key)) {
+          if (optional.includes(key)) {
+            continue;
+          }
+
           return { issues: [{ message: 'Required property', path: [key] }] };
+        }
+
+        if (value[key] === null && nullable.includes(key)) {
+          output.set(key, null);
+          continue;
         }
 
         const result = await schema['~standard'].validate(value[key], options);
@@ -205,8 +230,12 @@ export function objectSchema(properties: Readonly<Record<string, SchemaOrReferen
       return { value: Object.fromEntries(output) };
     },
     (side, options) => ({
-      properties: Object.fromEntries([...members].map(([key, schema]) => [key, describe(schema, side, options)])),
-      required: [...members.keys()],
+      properties: Object.fromEntries(
+        [...members].map(([key, schema]) => {
+          return [key, propertyDocument(describe(schema, side, options), nullable.includes(key))];
+        }),
+      ),
+      required: [...members.keys()].filter(key => !optional.includes(key)),
       type: 'object',
     }),
   );
@@ -218,4 +247,41 @@ export function isComposedSchema<T>(value: T): value is T & ComposedSchema {
 
 export function compositeOf(schema: ComposedSchema): Composite {
   return schema[COMPOSE];
+}
+
+/** Compose a list of independently validated records, retaining item paths for plugins. */
+export function arraySchema<S extends Schema>(items: S): Contract<Value<S, 'input'>[], Value<S, 'output'>[]>;
+export function arraySchema(items: Schema): Contract<Raw, Raw> {
+  return contract(
+    { [COMPOSE]: { kind: 'array', items } },
+    async (value, options) => {
+      if (!Array.isArray(value)) {
+        return { issues: [{ message: 'Expected an array' }] };
+      }
+
+      const values: Raw[] = [];
+
+      for (const [index, item] of value.entries()) {
+        const result = await items['~standard'].validate(item, options);
+
+        if (result.issues) {
+          return { issues: result.issues.map(issue => ({ ...issue, path: [index, ...(issue.path ?? [])] })) };
+        }
+
+        values.push(result.value);
+      }
+
+      return { value: values };
+    },
+    (side, options) => ({ type: 'array', items: describe(items, side, options) }),
+  );
+}
+
+/** Inspect a composition without relying on a schema library's internals. */
+export function composition(schema: Schema) {
+  return isComposedSchema(schema) ? compositeOf(schema) : undefined;
+}
+
+export function propertyDocument<T>(document: T, nullable: boolean) {
+  return nullable ? { anyOf: [document, { type: 'null' as const }] } : document;
 }

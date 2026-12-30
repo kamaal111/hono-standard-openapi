@@ -53,3 +53,32 @@ test('merges matching arrays by index and rejects incompatible records', async (
   const changed = ids.transform(() => [{ id: 2 }]);
   expect(await allOf([ids, changed])['~standard'].validate(input)).toHaveProperty('issues');
 });
+
+test('retains array members and validation paths', async () => {
+  const { arraySchema, composition } = await import('../src/index.ts');
+  const { z } = await import('zod');
+  const item = z.object({ name: z.string() });
+  const list = arraySchema(item);
+  expect(composition(list)).toEqual({ kind: 'array', items: item });
+  expect(composition(item)).toBeUndefined();
+  expect(await list['~standard'].validate([{ name: 'ok' }])).toEqual({ value: [{ name: 'ok' }] });
+  expect(await list['~standard'].validate([{}])).toMatchObject({ issues: [{ path: [0, 'name'] }] });
+  expect(await list['~standard'].validate(null)).toHaveProperty('issues');
+  expect(list['~standard'].jsonSchema.output({ target: 'draft-2020-12' })).toMatchObject({ type: 'array' });
+});
+
+test('locates pathless array issues', async () => {
+  const { arraySchema } = await import('../src/index.ts');
+  const schema = arraySchema(standardSchema({ validate: () => ({ issues: [{ message: 'invalid' }] }) }));
+  expect(await schema['~standard'].validate([1])).toMatchObject({ issues: [{ path: [0] }] });
+});
+
+test('separates optional fields from nullable fields', async () => {
+  const schema = objectSchema({ nickname: z.string() }, { optional: ['nickname'], nullable: ['nickname'] });
+  expect(await schema['~standard'].validate({})).toEqual({ value: {} });
+  expect(await schema['~standard'].validate({ nickname: null })).toEqual({ value: { nickname: null } });
+  expect(schema['~standard'].jsonSchema.output(options)).toMatchObject({
+    required: [],
+    properties: { nickname: { anyOf: [{ type: 'string' }, { type: 'null' }] } },
+  });
+});

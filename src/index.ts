@@ -1,6 +1,6 @@
 export { $, StandardOpenAPIHono } from './app.ts';
 
-export { allOf, objectSchema } from './compose.ts';
+export { allOf, arraySchema, composition, objectSchema } from './compose.ts';
 
 export { createRoute, defineOpenAPIRoute, type OpenAPIRoute } from './route.ts';
 

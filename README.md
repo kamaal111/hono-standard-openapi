@@ -372,3 +372,12 @@ return backup.sendFields(c, { version: 1, cards: readCards() }, 200);
 
 Await setup before calling the sender. An optional fourth callback runs before the closing brace.
 A failed callback or item interrupts the stream. Use `send` for already encoded bytes.
+
+### Nested records and cancellation
+
+Use `objectSchema({ users: arraySchema(User) })` to validate nested records. Plugins can inspect members with `composition(schema)`. For cancellable streams, supply a producer that forwards the signal to its data source.
+
+```ts
+const users = jsonStream(objectSchema({ users: arraySchema(User) }));
+return users.sendFields(c, { users: signal => readUsers(signal) }, 200);
+```
