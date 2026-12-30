@@ -1,0 +1,25 @@
+README.md
+  s_69bf72ab2e6cc4::t_aa82561e6d0371 281-295,298-313
+src/contracts.ts
+  s_69bf72ab2e6cc4::t_392da0983af48d 1-189
+src/plugin.ts
+  s_69bf72ab2e6cc4::t_d7afcaa87ac0e7 4,6,8,16-22
+test/contracts.test.ts
+  s_69bf72ab2e6cc4::t_c414ec2228a38e 1-171
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "42e305e7356d7a3abadb73806b4eebb81697b56c",
+  "prompts": {},
+  "sessions": {
+    "s_69bf72ab2e6cc4": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c352-8c0b-7d33-a927-0e61fe0a5dd6",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
