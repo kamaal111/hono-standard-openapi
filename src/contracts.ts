@@ -1,10 +1,11 @@
 import type { StandardSchemaV1 } from '@standard-schema/spec';
-import type { Env, MiddlewareHandler } from 'hono';
+import type { Context, Env, MiddlewareHandler } from 'hono';
 
 import { StandardOpenAPIError } from './errors.ts';
 import type { OpenAPIPlugin } from './plugin.ts';
 import type { RouteConfig } from './route.ts';
 import { isStandardJSONSchema, type StandardSchema } from './standard-schema.ts';
+import { encode } from './stream.ts';
 import { type ContentObject, PARAMETER_SOURCES } from './types.ts';
 
 export const JSON_CONTENT_TYPE = /^application\/([a-z\d.+-]+\+)?json(?:;|$)/i;
@@ -35,6 +36,15 @@ export function jsonStream<S extends StandardSchema>(source: S) {
   return {
     /** Use this schema in the response content declaration. */
     schema,
+    /** Stream object fields and iterable records. A successful commit releases the closing brace. */
+    async sendFields<const Status extends number>(
+      c: Context,
+      fields: Parameters<typeof encode<S>>[2],
+      status: Status,
+      commit: () => Promise<void> = async () => {},
+    ) {
+      return this.send(await encode(c, source, fields, commit), status);
+    },
     /** Send UTF-8 JSON with the declared status and optional headers. */
     send<const Status extends number>(
       body: ReadableStream<Uint8Array>,

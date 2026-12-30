@@ -358,3 +358,17 @@ Plugins run in declaration order. Use unique names across each mounted route. Ro
 - [Use Valibot](./docs/valibot.md): converter setup, components, multiple responses, and errors.
 - [Use Sury](./docs/sury.md): native JSON Schema and request validation.
 - [Use VineJS](./docs/vinejs.md): native Standard JSON Schema and request validation.
+
+### Stream object fields
+
+Use `sendFields` for JSON objects with iterable or async iterable arrays. Plugins select a
+`transformStream` converter once per request. It receives each array field name and item before encoding.
+
+```ts
+const backup = jsonStream(BackupSchema);
+// Declare backup.schema on the route and return this from the handler.
+return backup.sendFields(c, { version: 1, cards: readCards() }, 200);
+```
+
+Await setup before calling the sender. An optional fourth callback runs before the closing brace.
+A failed callback or item interrupts the stream. Use `send` for already encoded bytes.

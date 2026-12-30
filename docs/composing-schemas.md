@@ -4,14 +4,10 @@ A route's `content.schema` — and `objectSchema`'s own properties — accept ex
 Normally that value is a single schema from a single library. `allOf` and `objectSchema` let you
 combine several schemas, possibly from different libraries, into one document fragment instead.
 
-## Why
-
-A response document is generated from whichever _one_ schema you hand it. If your base response
-comes from Zod and an app-supplied extension comes from ArkType, there is no `.merge()` or
-`.extend()` that works across libraries — they don't share an internal representation. `allOf` and
-`objectSchema` sidestep that: each member schema converts to JSON Schema independently, through its
-own library's converter, and the results are combined as plain JSON Schema keywords (`allOf`,
-`properties`) rather than merged at the schema-library level.
+When every member supports Standard Schema, the result also validates values and infers their types.
+Each `allOf` member receives the original input. Nested object outputs merge, and conflicting values
+produce a validation issue. `objectSchema` requires each named property and prefixes issues with its key.
+Raw OpenAPI fragments and references keep the composition documentation-only.
 
 ## `allOf`: combine whole schemas
 
