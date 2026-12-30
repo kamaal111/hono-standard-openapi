@@ -11,7 +11,7 @@ import type {
   SchemaObject,
 } from 'openapi3-ts/oas31';
 
-import { compositeOf, isComposedSchema } from './compose.ts';
+import { propertyDocument, compositeOf, isComposedSchema } from './compose.ts';
 import { UnsupportedParameterSchemaError, UnsupportedSchemaError } from './errors.ts';
 import { ComponentCollector, type JSONSchemaTarget, type NormalizationOptions, convertSchema } from './json-schema.ts';
 import { type JsonObject, type JsonValue, isJsonString, isObjectLike } from './json-value.ts';
@@ -292,15 +292,25 @@ export class OpenAPIGenerator {
     if (isComposedSchema(schema)) {
       const composite = compositeOf(schema);
 
+      if (composite.kind === 'array') {
+        return { type: 'array', items: this.#describe(composite.items, io) };
+      }
+
       if (composite.kind === 'allOf') {
         return { allOf: composite.schemas.map(member => this.#describe(member, io)) };
       }
 
       const properties = Object.fromEntries(
-        Object.entries(composite.properties).map(([key, member]) => [key, this.#describe(member, io)]),
+        Object.entries(composite.properties).map(([key, member]) => {
+          return [key, propertyDocument(this.#describe(member, io), composite.nullable.includes(key))];
+        }),
       );
 
-      return { properties, required: Object.keys(composite.properties), type: 'object' };
+      return {
+        properties,
+        required: Object.keys(composite.properties).filter(key => !composite.optional.includes(key)),
+        type: 'object',
+      };
     }
 
     if (isStandardJSONSchema(schema)) {

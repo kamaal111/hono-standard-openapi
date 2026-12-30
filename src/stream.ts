@@ -2,12 +2,13 @@ import type { StandardSchemaV1 } from '@standard-schema/spec';
 import type { Context, Env, MiddlewareHandler } from 'hono';
 
 import { StandardOpenAPIError } from './errors.ts';
+import { isObjectLike } from './json-value.ts';
 import type { StandardSchema } from './standard-schema.ts';
 
-type Convert = (
+type Convert = ((
   field: string,
   item: StandardSchemaV1.InferInput<StandardSchema>,
-) => StandardSchemaV1.InferOutput<StandardSchema>;
+) => StandardSchemaV1.InferOutput<StandardSchema>) & { fields?: boolean };
 
 type Select = (schema: StandardSchema) => Convert | undefined;
 
@@ -30,9 +31,13 @@ export function provideStream<E extends Env>(
   };
 }
 
-type Fields<T> = {
-  [K in keyof T]: NonNullable<T[K]> extends readonly (infer I)[] ? Iterable<I> | AsyncIterable<I> : T[K];
-};
+type Fields<T> = T extends readonly unknown[]
+  ? never
+  : {
+      [K in keyof T]: NonNullable<T[K]> extends readonly (infer I)[]
+        ? Iterable<I> | AsyncIterable<I> | ((signal: AbortSignal) => AsyncIterable<I>) | Extract<T[K], null>
+        : T[K];
+    };
 
 function sequence(value: unknown): value is Iterable<unknown> | AsyncIterable<unknown> {
   return typeof value === 'object' && value !== null && (Symbol.iterator in value || Symbol.asyncIterator in value);
@@ -51,12 +56,21 @@ export async function encode<S extends StandardSchema>(
       ?.map(select => select(schema))
       .filter(fn => fn !== undefined) ?? [];
 
+  if (!isObjectLike(fields)) {
+    throw new StandardOpenAPIError('Expected object fields');
+  }
+
+  const cancellation = new AbortController();
+  const signal = AbortSignal.any([c.req.raw.signal, cancellation.signal]);
   const encoder = new TextEncoder();
 
   async function* chunks() {
     let prefix = '{';
 
-    for (const [key, field] of Object.entries(Object(fields))) {
+    for (const [key, raw] of Object.entries(Object(fields))) {
+      signal.throwIfAborted();
+      const field = raw instanceof Function ? raw(signal) : raw;
+
       if (field === undefined) {
         continue;
       }
@@ -65,7 +79,15 @@ export async function encode<S extends StandardSchema>(
       prefix = ',';
 
       if (!sequence(field)) {
-        yield encoder.encode(header + JSON.stringify(field));
+        let value = field;
+
+        for (const transform of transforms) {
+          if (transform.fields) {
+            value = await transform(key, value);
+          }
+        }
+
+        yield encoder.encode(header + serialize(value));
         continue;
       }
 
@@ -79,12 +101,7 @@ export async function encode<S extends StandardSchema>(
           value = await transform(key, value);
         }
 
-        const json = JSON.stringify(value);
-
-        if (json === undefined) {
-          throw new StandardOpenAPIError('Invalid JSON stream item');
-        }
-
+        const json = serialize(value);
         yield encoder.encode(comma + json);
         comma = ',';
       }
@@ -92,6 +109,7 @@ export async function encode<S extends StandardSchema>(
       yield encoder.encode(']');
     }
 
+    signal.throwIfAborted();
     await commit();
     yield encoder.encode(prefix === '{' ? '{}' : '}');
   }
@@ -109,7 +127,18 @@ export async function encode<S extends StandardSchema>(
       }
     },
     async cancel() {
+      cancellation.abort();
       await source.return(undefined);
     },
   });
+}
+
+function serialize(value: StandardSchemaV1.InferInput<StandardSchema>) {
+  const json = JSON.stringify(value);
+
+  if (json === undefined) {
+    throw new StandardOpenAPIError('Invalid JSON stream item');
+  }
+
+  return json;
 }

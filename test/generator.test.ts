@@ -1,7 +1,7 @@
 import type { StandardSchemaV1 } from '@standard-schema/spec';
 
 import { standardSchema } from './helpers.ts';
-import { allOf, objectSchema } from '../src/compose.ts';
+import { arraySchema, allOf, objectSchema } from '../src/compose.ts';
 import { ComponentNameConflictError, UnsupportedSchemaError } from '../src/errors.ts';
 import { OpenAPIGenerator } from '../src/generator.ts';
 import { OpenAPIRegistry } from '../src/registry.ts';
@@ -734,4 +734,8 @@ describe('document assembly', () => {
 
     expect(Object.keys(document.components?.schemas ?? {})).toEqual(['Shared']);
   });
+});
+
+test('describes array elements', () => {
+  expect(JSON.stringify(documentFor(jsonResponseRoute(arraySchema(standardSchema({})))))).toContain('items');
 });
