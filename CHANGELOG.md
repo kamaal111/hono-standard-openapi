@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.0](https://github.com/kamaal111/hono-standard-openapi/compare/0.7.0...0.8.0) (2026-12-30)
+
+
+### Features
+
+* validate composed schemas and stream JSON records ([66fe1b5](https://github.com/kamaal111/hono-standard-openapi/commit/66fe1b5cfa531eae6fe1a044e539c2e4c35d55cd))
+
 ## [0.7.0](https://github.com/kamaal111/hono-standard-openapi/compare/0.6.0...0.7.0) (2026-12-30)
 
 
