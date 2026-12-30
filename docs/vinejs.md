@@ -4,6 +4,12 @@ VineJS v4.3.0 and later implements Standard JSON Schema. Pass a compiled VineJS 
 to `createRoute`; `StandardOpenAPIHono` uses it for request validation and generates the OpenAPI
 schema from the same validator.
 
+## Install
+
+```sh
+pnpm add hono @vinejs/vine @kamaalio/hono-standard-openapi
+```
+
 ## Define schemas and a route
 
 ```ts

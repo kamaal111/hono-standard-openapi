@@ -25,8 +25,12 @@ ready: prepare ready-tasks
 quality: prepare quality-tasks
 
 # Test package
-test:
+test: compile
     {{ PNR }} test
+
+# Start the local Cards API and Scalar
+cards: prepare
+    node examples/cards-api/index.ts
 
 # Test package with watch
 test-watch:

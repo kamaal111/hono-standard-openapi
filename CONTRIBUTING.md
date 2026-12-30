@@ -1,5 +1,14 @@
 # Contributing
 
+## Documentation
+
+Keep the README focused on the first successful request. Put advanced features in a task-specific
+guide under `docs/` and link it from Guides, the final README section. Review the full README
+after changing headings or moving examples. Include expected results for runnable examples.
+
+Run `just ready` to check local Markdown links and execute the quickstart and streaming example.
+Try changes to the [Cards API](./examples/cards-api/README.md) with `just cards`.
+
 ## Releasing
 
 Release Please manages the package version and changelog through a release PR targeting `main`.
