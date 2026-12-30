@@ -381,3 +381,17 @@ Use `objectSchema({ users: arraySchema(User) })` to validate nested records. Plu
 const users = jsonStream(objectSchema({ users: arraySchema(User) }));
 return users.sendFields(c, { users: signal => readUsers(signal) }, 200);
 ```
+
+### Preserve a named response
+
+Pass an existing object first to retain its component name, examples, field descriptions and optional fields.
+
+```ts
+const Page = z.object({ users: z.array(User), cursor: z.string().optional() }).meta({ $id: 'Page' });
+const response = objectSchema(Page, {
+  users: arraySchema(User),
+  cursor: Page.shape.cursor,
+});
+```
+
+Declare every field. The base supplies the document and field presence rules. Each member validates its own value once. Keep whole-object refinements in the producer or input schema.

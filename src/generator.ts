@@ -300,6 +300,10 @@ export class OpenAPIGenerator {
         return { allOf: composite.schemas.map(member => this.#describe(member, io)) };
       }
 
+      if (composite.base && isStandardJSONSchema(schema)) {
+        return this.#convert(schema, io);
+      }
+
       const properties = Object.fromEntries(
         Object.entries(composite.properties).map(([key, member]) => {
           return [key, propertyDocument(this.#describe(member, io), composite.nullable.includes(key))];

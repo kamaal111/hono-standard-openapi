@@ -1,6 +1,7 @@
 import type { StandardSchemaV1 as Schema, StandardJSONSchemaV1 as Json } from '@standard-schema/spec';
 
-import { UnsupportedSchemaError } from './errors.ts';
+import { StandardOpenAPIError, UnsupportedSchemaError } from './errors.ts';
+import { describeMember } from './json-schema.ts';
 import { isObjectLike } from './json-value.ts';
 import { isStandardSchema, isStandardJSONSchema, type SchemaIO } from './standard-schema.ts';
 import type { SchemaOrReference } from './types.ts';
@@ -22,12 +23,12 @@ type Fields<S extends Record<string, Schema>, K extends SchemaIO, O, N> = {
 
 type Raw = Schema.InferInput<Schema>;
 
-function describe(schema: Schema, side: SchemaIO, options: Json.Options) {
+function describe(schema: Schema, side: SchemaIO, options: Json.Options, nested = false) {
   if (!isStandardJSONSchema(schema)) {
     throw new UnsupportedSchemaError(schema['~standard'].vendor);
   }
 
-  return schema['~standard'].jsonSchema[side](options);
+  return nested ? describeMember(schema, side, options) : schema['~standard'].jsonSchema[side](options);
 }
 
 function contract(
@@ -96,6 +97,7 @@ type Composite =
   | { readonly kind: typeof COMPOSITE_KINDS.ALL_OF; readonly schemas: readonly SchemaOrReference[] }
   | {
       readonly kind: typeof COMPOSITE_KINDS.OBJECT;
+      readonly base?: Schema | undefined;
       readonly optional: readonly string[];
       readonly nullable: readonly string[];
       readonly properties: Readonly<Record<string, SchemaOrReference>>;
@@ -163,6 +165,27 @@ export function allOf(schemas: readonly SchemaOrReference[]): ComposedSchema {
   );
 }
 
+type Members<B extends Schema> = { [K in keyof Schema.InferInput<B>]-?: Schema };
+
+type Replaced<T, S, K extends SchemaIO> = {
+  [P in keyof T]: P extends keyof S ? (S[P] extends Schema ? Value<S[P], K> | Extract<T[P], null> : never) : never;
+};
+
+function objectDocument(base: Schema, side: SchemaIO, options: Json.Options) {
+  const doc = describe(base, side, options, true);
+
+  if (!isObjectLike(doc.properties)) {
+    throw new StandardOpenAPIError('Expected inline object properties');
+  }
+
+  return { ...doc, required: doc.required, properties: doc.properties };
+}
+
+/** Keep the base document and validate each field through its declared member exactly once. */
+export function objectSchema<B extends Schema, const S extends Members<B>>(
+  base: B,
+  properties: S,
+): Contract<Replaced<Schema.InferInput<B>, S, 'input'>, Replaced<Schema.InferOutput<B>, S, 'output'>>;
 /**
  * Builds an object schema out of independently-converted properties, required unless listed as optional.
  *
@@ -181,10 +204,68 @@ export function objectSchema<
 ): Contract<Fields<S, 'input', O, N>, Fields<S, 'output', O, N>>;
 export function objectSchema(properties: Readonly<Record<string, SchemaOrReference>>): ComposedSchema;
 export function objectSchema(
-  properties: Readonly<Record<string, SchemaOrReference>>,
-  { optional = [], nullable = [] }: { optional?: readonly string[]; nullable?: readonly string[] } = {},
+  source: Schema | Readonly<Record<string, SchemaOrReference>>,
+  settings:
+    | Readonly<Record<string, SchemaOrReference>>
+    | { optional?: readonly string[]; nullable?: readonly string[] } = {},
 ): ComposedSchema {
-  const composite: ComposedSchema = { [COMPOSE]: { kind: COMPOSITE_KINDS.OBJECT, properties, optional, nullable } };
+  if (isStandardSchema(source)) {
+    return basedObject(source, settings);
+  }
+
+  return buildObject(source, settings);
+}
+
+interface Settings {
+  optional?: readonly string[];
+  nullable?: readonly string[];
+}
+
+function basedObject(base: Schema, properties: Readonly<Record<string, SchemaOrReference>> | Settings) {
+  const doc = objectDocument(base, 'input', { target: 'draft-2020-12' });
+  const keys = Object.keys(doc.properties);
+  const required = doc.required;
+  const optional = keys.filter(key => !Array.isArray(required) || !required.includes(key));
+
+  const nullable = keys.filter(key => {
+    const field = doc.properties[key];
+
+    return (
+      isObjectLike(field) &&
+      Array.isArray(field.anyOf) &&
+      field.anyOf.some(branch => isObjectLike(branch) && branch.type === 'null')
+    );
+  });
+
+  const members = new Map<string, Schema>();
+
+  for (const [key, member] of Object.entries(properties)) {
+    if (!keys.includes(key) || !isStandardSchema(member)) {
+      throw new StandardOpenAPIError('Invalid object member ' + key);
+    }
+
+    members.set(key, member);
+  }
+
+  if (members.size !== keys.length) {
+    throw new StandardOpenAPIError('Declare every base property');
+  }
+
+  return buildObject(Object.fromEntries(members), { optional, nullable }, base);
+}
+
+function buildObject(
+  properties: Readonly<Record<string, SchemaOrReference>>,
+  settings: Settings | Readonly<Record<string, SchemaOrReference>>,
+  base?: Schema,
+): ComposedSchema {
+  const optional: readonly string[] = Array.isArray(settings.optional) ? settings.optional : [];
+  const nullable: readonly string[] = Array.isArray(settings.nullable) ? settings.nullable : [];
+
+  const composite: ComposedSchema = {
+    [COMPOSE]: { kind: COMPOSITE_KINDS.OBJECT, properties, optional, nullable, base },
+  };
+
   const members = new Map<string, Schema>();
 
   for (const [key, schema] of Object.entries(properties)) {
@@ -229,15 +310,31 @@ export function objectSchema(
 
       return { value: Object.fromEntries(output) };
     },
-    (side, options) => ({
-      properties: Object.fromEntries(
+    (side, options) => {
+      const doc = base ? objectDocument(base, side, options) : undefined;
+
+      const properties = Object.fromEntries(
         [...members].map(([key, schema]) => {
-          return [key, propertyDocument(describe(schema, side, options), nullable.includes(key))];
+          const child = base && composition(schema);
+
+          const value =
+            child?.kind === 'array'
+              ? { type: 'array', items: describe(child.items, side, options, true) }
+              : describe(schema, side, options, !!base);
+
+          const original: Raw = doc?.properties[key];
+          const field = propertyDocument(value, nullable.includes(key));
+
+          return [key, isObjectLike(original) ? { ...original, ...field } : field];
         }),
-      ),
-      required: [...members.keys()].filter(key => !optional.includes(key)),
-      type: 'object',
-    }),
+      );
+
+      if (doc) {
+        return { ...doc, properties };
+      }
+
+      return { properties, required: [...members.keys()].filter(key => !optional.includes(key)), type: 'object' };
+    },
   );
 }
 
