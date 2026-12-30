@@ -92,3 +92,26 @@ test('keeps request options scoped to the parent that mounted a shared child', a
   expect(await (await parent.request('/api/item')).json()).toEqual({ tenant: 'a' });
   expect(await (await child.request('/item')).json()).toEqual({});
 });
+
+test('transforms validation and documentation per mount while preserving shared children', async () => {
+  const original = standardSchema({ validate: () => ({ issues: [{ message: 'original' }] }) });
+
+  const replacement = standardSchema({
+    input: { type: 'object', properties: { term: { type: 'string' } } },
+    validate: () => ({ value: { term: 'changed' } }),
+  });
+
+  const child = new StandardOpenAPIHono();
+  child.openapi({ ...route, request: { query: original } }, c => c.json(c.req.valid('query')));
+  const nested = new StandardOpenAPIHono().route('/nested', child);
+
+  const parent = new StandardOpenAPIHono({
+    plugins: [{ name: 'replace', transformRoute: config => ({ ...config, request: { query: replacement } }) }],
+  }).route('/api', nested);
+
+  expect(await (await parent.request('/api/nested/item')).json()).toEqual({ term: 'changed' });
+  expect((await child.request('/item')).status).toBe(400);
+  expect((await nested.request('/nested/item')).status).toBe(400);
+  const doc = parent.getOpenAPIDocument({ openapi: '3.1.1', info: { title: 'Test', version: '1' } });
+  expect(doc.paths?.['/api/nested/item']?.get?.parameters).toMatchObject([{ name: 'term' }]);
+});

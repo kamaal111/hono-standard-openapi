@@ -21,7 +21,7 @@ import {
 } from './route.ts';
 import { isStandardJSONSchema, type StandardSchema } from './standard-schema.ts';
 import type { RouteEnv, RouteHandler, RoutesToSchema, RouteToSchema } from './type-inference.ts';
-import { type ContentObject, PARAMETER_SOURCES, type RouteRequest } from './types.ts';
+import { type ContentObject, type RouteConfigBase, PARAMETER_SOURCES, type RouteRequest } from './types.ts';
 
 export interface StandardOpenAPIHonoOptions<E extends Env> {
   /** Install plugins in declaration order. Parent plugins also apply to mounted OpenAPI routes. */
@@ -85,7 +85,17 @@ export class StandardOpenAPIHono<
   readonly validationOptions: StandardOpenAPIHonoOptions<E>['validationOptions'];
   readonly #plugins: readonly OpenAPIPlugin<E>[];
   // Index the first route entry after user middleware, including routes mounted from children.
-  readonly #entries = new Map<number, { route: RouteConfig; names: string[] }>();
+  readonly #entries = new Map<
+    number,
+    {
+      route: RouteConfig;
+      documented: RouteConfigBase;
+      names: string[];
+      before: number;
+      validators: number;
+      build: (request: RouteRequest | undefined) => H[];
+    }
+  >();
   readonly #registry: OpenAPIRegistry;
   readonly #pathRouter: PathTemplateRouter<[H, RouterRoute]>;
   readonly #settings: ValidationSettings<E> = { options: this };
@@ -122,11 +132,13 @@ export class StandardOpenAPIHono<
     handler: RouteHandler<R, RouteEnv<R['middleware'], E>>,
     hook?: RouteHook<R, E>,
   ): StandardOpenAPIHono<E, S & RouteToSchema<R, BasePath>, BasePath> {
-    const { hide, middleware, ...documented } = route;
+    const transformed = this.#transform(route);
+    const { hide, middleware, ...metadata } = transformed;
+    const documented = { ...metadata, path: mergePath('/', route.path) };
     const { path, mixedSegments } = getCompiledRoutePath(route);
 
     if (hide !== true) {
-      this.openAPIRegistry.registerPath({ ...documented, path: mergePath('/', route.path) });
+      this.openAPIRegistry.registerPath(documented);
     }
 
     const effectiveHook: Hook<unknown, E, string> = (result, c) => {
@@ -144,14 +156,21 @@ export class StandardOpenAPIHono<
       this.on(methods, paths, middlewareHandler);
     }
 
-    this.#entries.set(this.routes.length, { route, names: this.#plugins.map(plugin => plugin.name) });
+    const selected = this.#select(transformed);
+    const build = (request: RouteRequest | undefined) => this.#buildValidators(request, effectiveHook);
+    const validators = build(transformed.request);
 
-    for (const handler of this.#select(route)) {
-      this.on(methods, paths, handler);
-    }
+    this.#entries.set(this.routes.length, {
+      route: transformed,
+      documented,
+      names: this.#plugins.map(plugin => plugin.name),
+      before: selected.length,
+      validators: validators.length,
+      build,
+    });
 
-    for (const validator of this.#buildValidators(route.request, effectiveHook)) {
-      this.on(methods, paths, validator);
+    for (const middlewareHandler of [...selected, ...validators]) {
+      this.on(methods, paths, middlewareHandler);
     }
 
     this.on(methods, paths, handler);
@@ -192,31 +211,70 @@ export class StandardOpenAPIHono<
       mounted.routes = [];
       const offset = this.routes.length;
 
+      const prefix = toOpenAPIPath(path);
+      const mapPath = (value: string) => mergePath(prefix, value);
+      const documents = new Map<RouteConfigBase, RouteConfigBase>();
+      let skip = 0;
+
       for (const [index, entry] of app.routes.entries()) {
-        const registration = app.#entries.get(index);
-
-        if (registration) {
-          const names = [...this.#plugins.map(plugin => plugin.name), ...registration.names];
-          checkNames(names);
-          this.#entries.set(offset + mounted.routes.length, { route: registration.route, names });
-
-          for (const handler of this.#select(registration.route)) {
-            mounted.routes.push({ ...entry, handler });
-          }
+        if (index < skip) {
+          continue;
         }
 
-        mounted.routes.push(entry);
+        const registration = app.#entries.get(index);
+
+        if (!registration) {
+          mounted.routes.push(entry);
+          continue;
+        }
+
+        const names = [...this.#plugins.map(plugin => plugin.name), ...registration.names];
+        checkNames(names);
+        const route = this.#transform(registration.route);
+
+        const documented = {
+          ...registration.documented,
+          path: mapPath(registration.documented.path),
+          request: route.request,
+          responses: route.responses,
+        };
+
+        documents.set(registration.documented, documented);
+        const start = offset + mounted.routes.length;
+        const selected = this.#select(route);
+
+        for (const handler of selected) {
+          mounted.routes.push({ ...entry, handler });
+        }
+
+        // Copy existing middleware and replace only validators affected by this mount.
+        const first = index + registration.before;
+        skip = first + registration.validators;
+        mounted.routes.push(...app.routes.slice(index, first));
+
+        const validators =
+          route.request === registration.route.request
+            ? app.routes.slice(first, skip)
+            : registration.build(route.request).map(handler => ({ ...entry, handler }));
+
+        mounted.routes.push(...validators);
+        this.#entries.set(start, {
+          route,
+          documented,
+          names,
+          before: selected.length + registration.before,
+          validators: validators.length,
+          build: registration.build,
+        });
+        mounted.routes.push(...app.routes.slice(skip, skip + 1));
+        skip++;
       }
 
       super.route(path, mounted);
+      app.#settings.parent ??= this.#settings;
+      this.openAPIRegistry.absorb(app.openAPIRegistry, mapPath, documents);
     } else {
       super.route(path, app);
-    }
-
-    if (app instanceof StandardOpenAPIHono) {
-      app.#settings.parent ??= this.#settings;
-      const prefix = toOpenAPIPath(path);
-      this.openAPIRegistry.absorb(app.openAPIRegistry, routePath => mergePath(prefix, routePath));
     }
 
     return this;
@@ -246,6 +304,17 @@ export class StandardOpenAPIHono<
   /** The nearest hook, preferring this app's own and falling back to the app it is mounted under. */
   getDefaultHook(): Hook<unknown, E, string> | undefined {
     return inherited(this.#settings, options => options.defaultHook);
+  }
+
+  #transform(route: RouteConfig) {
+    for (const plugin of this.#plugins) {
+      if (plugin.transformRoute) {
+        const { request, responses } = plugin.transformRoute(route);
+        route = { ...route, request, responses };
+      }
+    }
+
+    return route;
   }
 
   #select(route: RouteConfig) {
