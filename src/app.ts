@@ -5,6 +5,7 @@ import type { BlankInput, BlankSchema, H, Handler, MergePath, MergeSchemaPath, R
 import { mergePath } from 'hono/utils/url';
 import type { OpenAPIObject } from 'openapi3-ts/oas31';
 
+import { JSON_CONTENT_TYPE, responseMiddleware, transformSchemas } from './contracts.ts';
 import { publisher, type PublishOptions } from './documents.ts';
 import { type DocumentConfig, type GeneratorOptions, OpenAPIGenerator } from './generator.ts';
 import { createRequestValidator } from './hono5-validator.ts';
@@ -65,8 +66,6 @@ function inherited<E extends Env, T>(
 
   return undefined;
 }
-
-const JSON_CONTENT_TYPE = /^application\/([a-z\-.]+\+)?json/;
 
 const FORM_CONTENT_TYPES = ['multipart/form-data', 'application/x-www-form-urlencoded'];
 
@@ -312,13 +311,25 @@ export class StandardOpenAPIHono<
         const { request, responses } = plugin.transformRoute(route);
         route = { ...route, request, responses };
       }
+
+      if (plugin.transformSchema) {
+        route = transformSchemas(route, plugin.transformSchema);
+      }
     }
 
     return route;
   }
 
   #select(route: RouteConfig) {
-    return this.#plugins.map(plugin => plugin.routeMiddleware?.(route)).filter(handler => handler != null);
+    return this.#plugins.flatMap(plugin => {
+      const handlers = [plugin.routeMiddleware?.(route)];
+
+      if (plugin.transformResponse) {
+        handlers.push(responseMiddleware<E>(route, plugin.transformResponse));
+      }
+
+      return handlers.filter(handler => handler != null);
+    });
   }
 
   #buildValidators(request: RouteRequest | undefined, hook: Hook<unknown, E, string>): Handler<E, string>[] {

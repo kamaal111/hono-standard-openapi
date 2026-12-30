@@ -9,3 +9,5 @@ export type { RouteConfigToTypedResponse } from './type-inference.ts';
 export type { SchemaOrReference } from './types.ts';
 
 export type { OpenAPIPlugin } from './plugin.ts';
+
+export { jsonStream } from './contracts.ts';
