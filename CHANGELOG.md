@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.0](https://github.com/kamaal111/hono-standard-openapi/compare/0.5.0...0.6.0) (2026-12-30)
+
+
+### Features
+
+* transform OpenAPI contracts per router mount ([6f86736](https://github.com/kamaal111/hono-standard-openapi/commit/6f8673693d73d4ab4e03abd2cdcaaf35e4a34475))
+
 ## [0.5.0](https://github.com/kamaal111/hono-standard-openapi/compare/0.4.0...0.5.0) (2026-12-30)
 
 
