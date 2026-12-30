@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.0](https://github.com/kamaal111/hono-standard-openapi/compare/0.4.0...0.5.0) (2026-12-30)
+
+
+### Features
+
+* publish OpenAPI documents as JSON and YAML ([effb2a7](https://github.com/kamaal111/hono-standard-openapi/commit/effb2a77b19978da5f944abca1093323f6e20dc6))
+
 ## [0.4.0](https://github.com/kamaal111/hono-standard-openapi/compare/0.3.0...0.4.0) (2026-12-29)
 
 
