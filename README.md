@@ -278,7 +278,38 @@ const yaml = await documents.render('yaml');
 Both `/openapi.yaml` and `/spec.yaml` serve the same YAML as the static export.
 Omit `formats` to serve JSON only.
 
+### Stream JSON
+
+```ts
+import { jsonStream } from '@kamaalio/hono-standard-openapi';
+
+const users = jsonStream(UsersSchema);
+const content = { 'application/json': { schema: users.schema } };
+
+app.openapi({ method: 'get', path: '/users', responses: { 200: { description: 'Users', content } } }, () =>
+  users.send(encodeUsers(), 200),
+);
+```
+
+The producer returns a `ReadableStream<Uint8Array>` of complete UTF-8 JSON. The router documents the schema and sends the bytes without buffering.
+
 ## Plugins
+
+Use `transformSchema` for individual request inputs and successful JSON responses. It runs after `transformRoute` on each plugin. The context includes the route method, path, direction and target. Responses also include the status and `streaming` flag.
+
+```ts
+const plugin: OpenAPIPlugin = {
+  name: 'public-users',
+  transformSchema(schema, context) {
+    return context.direction === 'response' && schema === User ? PublicUser : schema;
+  },
+  transformResponse(schema) {
+    if (schema === PublicUser) return value => PublicUser.parse(value);
+  },
+};
+```
+
+Return a converter only when needed. Other responses keep their original bytes. Streams, errors and non-JSON bodies bypass conversion. A converter may return a replacement `Response`.
 
 Use `transformRoute` to replace request or response schemas before validation and documentation.
 Return a copy so a shared child keeps its original contract on other mounts.

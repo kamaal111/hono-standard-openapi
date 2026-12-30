@@ -1,8 +1,11 @@
 import type { StandardSchemaV1 } from '@standard-schema/spec';
 import type { Context, Env, MiddlewareHandler } from 'hono';
 
+import type { SchemaContext } from './contracts.ts';
 import { StandardOpenAPIError } from './errors.ts';
+import type { JsonValue } from './json-value.ts';
 import type { RouteConfig } from './route.ts';
+import type { StandardSchema } from './standard-schema.ts';
 
 /** Install application middleware, select middleware per route, or provide validation options. */
 export interface OpenAPIPlugin<E extends Env = Env> {
@@ -10,6 +13,13 @@ export interface OpenAPIPlugin<E extends Env = Env> {
   readonly name: string;
   /** Return request and response schemas before validation and documentation. Treat the input as immutable. */
   readonly transformRoute?: (route: RouteConfig) => Pick<RouteConfig, 'request' | 'responses'>;
+  /** Transform individual request inputs and successful JSON response schemas after transformRoute. */
+  readonly transformSchema?: (schema: StandardSchema, context: SchemaContext) => StandardSchema;
+  /** Return a JSON converter or skip reading the body by returning undefined. A Response replaces the result. */
+  readonly transformResponse?: (
+    schema: StandardSchema,
+    c: Context<E>,
+  ) => ((value: JsonValue) => StandardSchemaV1.InferOutput<StandardSchemaV1>) | undefined;
   /** Run on every request under this app, including requests to mounted routers. */
   readonly middleware?: MiddlewareHandler<E>;
   /**
