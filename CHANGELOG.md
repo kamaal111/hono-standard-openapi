@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.0](https://github.com/kamaal111/hono-standard-openapi/compare/0.9.0...0.10.0) (2026-12-30)
+
+
+### Features
+
+* preserve named response schemas when composing object fields ([331d706](https://github.com/kamaal111/hono-standard-openapi/commit/331d7063e50e064b38caa357290e2412c6c8bb43))
+
 ## [0.9.0](https://github.com/kamaal111/hono-standard-openapi/compare/0.8.0...0.9.0) (2026-12-30)
 
 
