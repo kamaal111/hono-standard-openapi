@@ -20,6 +20,16 @@ export interface OpenAPIPlugin<E extends Env = Env> {
     schema: StandardSchema,
     c: Context<E>,
   ) => ((value: JsonValue) => StandardSchemaV1.InferOutput<StandardSchemaV1>) | undefined;
+  /** Select a record converter before a structured JSON stream starts. */
+  readonly transformStream?: (
+    schema: StandardSchema,
+    c: Context<E>,
+  ) =>
+    | ((
+        field: string,
+        item: StandardSchemaV1.InferInput<StandardSchema>,
+      ) => StandardSchemaV1.InferOutput<StandardSchema>)
+    | undefined;
   /** Run on every request under this app, including requests to mounted routers. */
   readonly middleware?: MiddlewareHandler<E>;
   /**

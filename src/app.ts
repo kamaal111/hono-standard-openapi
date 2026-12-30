@@ -21,6 +21,7 @@ import {
   type RouteMiddlewareList,
 } from './route.ts';
 import { isStandardJSONSchema, type StandardSchema } from './standard-schema.ts';
+import { provideStream } from './stream.ts';
 import type { RouteEnv, RouteHandler, RoutesToSchema, RouteToSchema } from './type-inference.ts';
 import { type ContentObject, type RouteConfigBase, PARAMETER_SOURCES, type RouteRequest } from './types.ts';
 
@@ -323,6 +324,10 @@ export class StandardOpenAPIHono<
   #select(route: RouteConfig) {
     return this.#plugins.flatMap(plugin => {
       const handlers = [plugin.routeMiddleware?.(route)];
+
+      if (plugin.transformStream) {
+        handlers.push(provideStream<E>(plugin.transformStream));
+      }
 
       if (plugin.transformResponse) {
         handlers.push(responseMiddleware<E>(route, plugin.transformResponse));

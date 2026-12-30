@@ -169,3 +169,80 @@ test('visits parameters on routes without bodies and preserves route declaration
   );
   expect(targets.sort()).toEqual(['cookies', 'headers', 'params']);
 });
+
+test('streams a backup with request-scoped item transforms and commit', async () => {
+  const backup = jsonStream(schema);
+
+  const app = new StandardOpenAPIHono({
+    plugins: [
+      { name: 'first', transformStream: () => undefined },
+      { name: 'second', transformStream: () => (field, item) => ({ field, item }) },
+    ],
+  });
+
+  let committed = false;
+  app.openapi(
+    {
+      method: 'get',
+      path: '/backup',
+      responses: { 200: { description: 'Backup', content: { 'application/json': { schema: backup.schema } } } },
+    },
+    c => {
+      return backup.sendFields(
+        c,
+        { version: 1, collections: [], cards: [1, 2], wishlist: undefined },
+        200,
+        async () => {
+          committed = true;
+        },
+      );
+    },
+  );
+  const result = await app.request('/backup');
+  expect(committed).toBe(false);
+  expect(await result.json()).toEqual({
+    version: 1,
+    collections: [],
+    cards: [
+      { field: 'cards', item: 1 },
+      { field: 'cards', item: 2 },
+    ],
+  });
+  expect(committed).toBe(true);
+});
+
+test('cancels the iterator and propagates encoding and commit errors', async () => {
+  const app = new StandardOpenAPIHono();
+  const stream = jsonStream(schema);
+  let closed = false;
+
+  async function* records() {
+    try {
+      yield 1;
+      yield 2;
+    } finally {
+      closed = true;
+    }
+  }
+
+  app.get('/cancel', c => stream.sendFields(c, { cards: records() }, 200));
+  app.get('/bad', c => stream.sendFields(c, { cards: [undefined] }, 200));
+  app.get('/empty', c => stream.sendFields(c, {}, 200));
+  app.get('/fail', c => {
+    return stream.sendFields(c, { cards: [] }, 200, async () => {
+      throw new Error('commit');
+    });
+  });
+  const body = (await app.request('/cancel')).body;
+
+  assert(body);
+
+  const reader = body.getReader();
+  await reader.read();
+  await reader.read();
+  await reader.cancel();
+  expect(closed).toBe(true);
+  expect(await (await app.request('/empty')).json()).toEqual({});
+  await expect((await app.request('/bad')).text()).rejects.toThrow('Invalid JSON');
+  await expect((await app.request('/fail')).text()).rejects.toThrow('commit');
+});
