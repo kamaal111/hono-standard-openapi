@@ -1,0 +1,58 @@
+justfile
+  s_a2b723819c0c52::t_0f12ca3bb225ac 28,31-33
+  s_a2b723819c0c52::t_789ce4926d95df 34
+README.md
+  s_a2b723819c0c52::t_41a9732c61a634 3-4,6,8,10,13,16-17,19-20,31,48-51,53,55,58,60,62-64,66-67,69-70,72-74,77-79,83,85-86,96-98,100-105,130,148,150,153-154,158,160,162,164,167-168,170-171,174-176,178,180-182,185,187-193,196-198,200-201,204-208,210-214,216-217,219,222-223,225,227-229,231,233,271,275-280,282-286
+  s_a2b723819c0c52::t_0f12ca3bb225ac 81,273-274
+  s_a2b723819c0c52::t_87febbb6dc8e62 88-94,257-260
+  s_a2b723819c0c52::t_0cf844c07cfd3c 22
+  s_a2b723819c0c52::t_9fea3d1b89ba87 236-246,249-250,252,254,261-263,266-269
+docs/troubleshooting.md
+  s_a2b723819c0c52::t_0f12ca3bb225ac 1-24
+examples/cards-api/README.md
+  s_a2b723819c0c52::t_0f12ca3bb225ac 1-27
+package.json
+  s_a2b723819c0c52::t_ed9fb5f00914a8 48
+examples/cards-api/schemas.ts
+  s_a2b723819c0c52::t_0f12ca3bb225ac 1-5
+docs/plugins.md
+  s_a2b723819c0c52::t_41a9732c61a634 1-69
+test/docs.test.ts
+  s_a2b723819c0c52::t_74bac5738c55e7 1-3,10-14,34-40,48-70,72,78-86
+  s_a2b723819c0c52::t_e195844b9cbc3a 6-7,15-20,44-45,73-77
+  s_a2b723819c0c52::t_344626dff379c1 71
+  s_a2b723819c0c52::t_adb7b08774d020 4-5,8-9,21-33,41-43,46-47,87-88
+CONTRIBUTING.md
+  s_a2b723819c0c52::t_0f12ca3bb225ac 3-11
+docs/vinejs.md
+  s_a2b723819c0c52::t_0cf844c07cfd3c 7-12
+examples/cards-api/routes.ts
+  s_a2b723819c0c52::t_74bac5738c55e7 2
+  s_a2b723819c0c52::t_0f12ca3bb225ac 1,3-15
+docs/composing-schemas.md
+  s_a2b723819c0c52::t_41a9732c61a634 62-79
+docs/streaming.md
+  s_a2b723819c0c52::t_41a9732c61a634 1-52
+examples/cards-api/index.ts
+  s_a2b723819c0c52::t_74bac5738c55e7 4,7,11,13,15-17
+  s_a2b723819c0c52::t_0f12ca3bb225ac 1-3,5-6,10,12,14,18-21,24-27
+  s_a2b723819c0c52::t_e195844b9cbc3a 8-9,22-23
+pnpm-lock.yaml
+  s_a2b723819c0c52::t_b414ad86c4f327 195-197,317-322,2161-2164
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "d9c715e1ae6627683689d41075122da45b36afa3",
+  "prompts": {},
+  "sessions": {
+    "s_a2b723819c0c52": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c8bb-7458-75d3-94bf-4c69a8791cfc",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
