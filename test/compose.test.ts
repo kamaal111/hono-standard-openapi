@@ -82,3 +82,72 @@ test('separates optional fields from nullable fields', async () => {
     properties: { nickname: { anyOf: [{ type: 'string' }, { type: 'null' }] } },
   });
 });
+
+test('keeps named backup metadata and transforms each record once', async () => {
+  const { arraySchema } = await import('../src/index.ts');
+
+  const card = z
+    .intersection(z.object({ id: z.string() }), z.object({ name: z.string().transform(value => value + '!') }))
+    .meta({ $id: 'Card' });
+
+  const base = z
+    .object({
+      version: z.literal(1),
+      cards: z.array(card).nonempty(),
+      wishlist: z.array(card).optional().meta({ description: 'Saved' }),
+      extra: z.array(card).nullable(),
+    })
+    .meta({ $id: 'Backup', example: { version: 1 } });
+
+  const schema = objectSchema(base, {
+    version: base.shape.version,
+    cards: arraySchema(card),
+    wishlist: arraySchema(card),
+    extra: arraySchema(card),
+  });
+
+  const input = { version: 1, cards: [{ id: 'a', name: 'test' }], extra: null };
+  expect(await schema['~standard'].validate(input)).toMatchObject({
+    value: { ...input, cards: [{ id: 'a', name: 'test!' }] },
+  });
+  const doc = schema['~standard'].jsonSchema.output(options);
+  expect(doc).toMatchObject({
+    $id: 'Backup',
+    example: { version: 1 },
+    required: ['version', 'cards', 'extra'],
+    properties: {
+      wishlist: { description: 'Saved' },
+      cards: { minItems: 1, items: { $id: 'Card' } },
+      extra: { anyOf: [{ type: 'array' }, { type: 'null' }] },
+    },
+  });
+  expect(JSON.stringify(doc)).not.toContain('"$schema"');
+});
+
+test('rejects invalid base shapes and incomplete member lists', () => {
+  const schema: StandardSchemaV1 = z.object({ field: z.string() });
+  expect(() => objectSchema(schema, {})).toThrow('Declare every');
+  expect(() => objectSchema(schema, { other: z.string() })).toThrow('Invalid object member');
+  const scalar: StandardSchemaV1 = z.string();
+  expect(() => objectSchema(scalar, {})).toThrow('inline object');
+});
+
+test('replaces array items without changing the original document', async () => {
+  const { arraySchema, composition } = await import('../src/index.ts');
+  const current = z.object({ name: z.string() }).meta({ $id: 'Current' });
+  const previous = z.object({ old_name: z.string() }).meta({ $id: 'Previous' });
+  const base = z.object({ rows: z.array(current).meta({ description: 'Records' }) }).meta({ $id: 'Page' });
+  const rows = arraySchema(previous);
+  const page = objectSchema(base, { rows });
+  expect(composition(page)).toMatchObject({ kind: 'object', properties: { rows } });
+  expect(page['~standard'].jsonSchema.output(options)).toMatchObject({
+    $id: 'Page',
+    properties: { rows: { description: 'Records', items: { $id: 'Previous', required: ['old_name'] } } },
+  });
+  expect(base.toJSONSchema()).toMatchObject({
+    properties: { rows: { items: { $id: 'Current', required: ['name'] } } },
+  });
+  expect(await page['~standard'].validate({ rows: [{ name: 'Ada' }] })).toMatchObject({
+    issues: [{ path: ['rows', 0, 'old_name'] }],
+  });
+});

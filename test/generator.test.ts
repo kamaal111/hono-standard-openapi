@@ -739,3 +739,12 @@ describe('document assembly', () => {
 test('describes array elements', () => {
   expect(JSON.stringify(documentFor(jsonResponseRoute(arraySchema(standardSchema({})))))).toContain('items');
 });
+
+test('shares the same named item in a base response and a standalone route', async () => {
+  const { z } = await import('zod');
+  const item = z.object({ name: z.string() }).meta({ $id: 'Item' });
+  const base = z.object({ items: z.array(item) }).meta({ $id: 'Page' });
+  const page = objectSchema(base, { items: arraySchema(item) });
+  const doc = documentFor(jsonResponseRoute(item), jsonResponseRoute(page, '/page'));
+  expect(doc.components.schemas.Page.properties.items.items).toEqual({ $ref: '#/components/schemas/Item' });
+});

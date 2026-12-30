@@ -220,8 +220,16 @@ function describe(
   target: JSONSchemaTarget,
   libraryOptions: StandardJSONSchemaV1.Options['libraryOptions'],
 ): JSONSchema {
+  return describeMember(schema, io, { libraryOptions, target });
+}
+
+/** Convert a nested member with the same dialect and fallback rules as a route. */
+export function describeMember(
+  schema: StandardSchema,
+  io: SchemaIO,
+  options: StandardJSONSchemaV1.Options,
+): JSONSchema {
   const converter = schema['~standard'].jsonSchema;
-  const options = { libraryOptions, target };
   const raw = io === 'output' ? describeOutput(converter, options) : converter.input(options);
   const { $schema: _dialect, ...rest } = raw;
 
