@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.9.0](https://github.com/kamaal111/hono-standard-openapi/compare/0.8.0...0.9.0) (2026-12-30)
+
+
+### Features
+
+* compose nested arrays and support cancellable JSON producers ([719f71e](https://github.com/kamaal111/hono-standard-openapi/commit/719f71e7a9a651d4101166086b0f0e0d77890d69))
+
 ## [0.8.0](https://github.com/kamaal111/hono-standard-openapi/compare/0.7.0...0.8.0) (2026-12-30)
 
 
