@@ -68,6 +68,7 @@ describe('RPC client typing', () => {
         validationOptions: c => {
           // @ts-expect-error Only declared context variables are available.
           c.get('missing');
+          expectTypeOf(c.get('tenant')).toEqualTypeOf<string>();
 
           return undefined;
         },
@@ -84,6 +85,7 @@ describe('RPC client typing', () => {
 
       // @ts-expect-error The response schema requires a string ID.
       configured.openapi(create, c => c.json({ id: 123 }, 200));
+      expectTypeOf(configured).toEqualTypeOf<StandardOpenAPIHono<AppEnv>>();
     });
   });
 
@@ -200,7 +202,7 @@ describe('status ranges and default responses', () => {
       },
     });
 
-    new StandardOpenAPIHono().openapi(route, c => c.json({ ok: true }, 201));
+    expectTypeOf(new StandardOpenAPIHono().openapi(route, c => c.json({ ok: true }, 201))).toHaveProperty('request');
   });
 
   it('allows only the codes the range covers, so a 404 is not one of them', () => {
@@ -227,9 +229,11 @@ describe('status ranges and default responses', () => {
       },
     });
 
-    new StandardOpenAPIHono().openapi(route, c => {
+    const registered = new StandardOpenAPIHono().openapi(route, c => {
       return Math.random() > 0.5 ? c.json({ message: 'boom' }, 503) : c.json({ ok: true }, 200);
     });
+
+    expectTypeOf(registered).toHaveProperty('request');
   });
 });
 

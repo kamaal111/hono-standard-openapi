@@ -64,7 +64,7 @@ describe('status code keys', () => {
   });
 
   it('lets a handler answer a quoted status key', () => {
-    new StandardOpenAPIHono().openapi(quoted, c => c.json({ ok: true }, 200));
+    expectTypeOf(new StandardOpenAPIHono().openapi(quoted, c => c.json({ ok: true }, 200))).toHaveProperty('request');
   });
 });
 
