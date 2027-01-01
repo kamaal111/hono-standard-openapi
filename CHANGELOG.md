@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.11.0](https://github.com/kamaal111/hono-standard-openapi/compare/0.10.0...0.11.0) (2027-01-01)
+
+
+### Features
+
+* filter OpenAPI routes before schema generation ([40a84d9](https://github.com/kamaal111/hono-standard-openapi/commit/40a84d99f895f9af83dbb5ca37a27c410d619d8b)), refs [#75](https://github.com/kamaal111/hono-standard-openapi/issues/75)
+
 ## [0.10.0](https://github.com/kamaal111/hono-standard-openapi/compare/0.9.0...0.10.0) (2026-12-30)
 
 
