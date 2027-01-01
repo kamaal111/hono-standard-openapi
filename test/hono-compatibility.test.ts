@@ -7,7 +7,7 @@ describe('packed Hono consumers', () => {
     childProcess.execFileSync('just', ['compile'], { timeout: commandTimeoutMs });
   });
 
-  it.each(['4.11.2', '5.0.0'])('passes the public API checks on Hono %s', hono => {
+  it.each(['4.11.2', '5.0.0', '5.0.7'])('passes the public API checks on Hono %s', hono => {
     const result = childProcess.spawnSync('sh', ['test/compatibility/run.sh', hono], {
       stdio: 'inherit',
       timeout: commandTimeoutMs,
