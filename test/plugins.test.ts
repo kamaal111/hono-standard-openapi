@@ -1,3 +1,5 @@
+import type { MiddlewareHandler } from 'hono';
+
 import { standardSchema } from './helpers.ts';
 import { type OpenAPIPlugin, StandardOpenAPIHono } from '../src/index.ts';
 
@@ -114,4 +116,43 @@ test('transforms validation and documentation per mount while preserving shared 
   expect((await nested.request('/nested/item')).status).toBe(400);
   const doc = parent.getOpenAPIDocument({ openapi: '3.1.1', info: { title: 'Test', version: '1' } });
   expect(doc.paths?.['/api/nested/item']?.get?.parameters).toMatchObject([{ name: 'term' }]);
+});
+
+test('a route helper can guard nested requests before local middleware and validation', async () => {
+  const calls: string[] = [];
+
+  const guard: MiddlewareHandler = async (c, next) => {
+    calls.push('guard');
+
+    if (!c.req.header('X-Version')) {
+      return c.body(null, 403);
+    }
+
+    await next();
+  };
+
+  const local: MiddlewareHandler = async (_, next) => {
+    calls.push('local');
+    await next();
+  };
+
+  const query = standardSchema({
+    validate: value => {
+      calls.push('validate');
+
+      return { value };
+    },
+  });
+
+  function versioned<R extends { middleware: readonly MiddlewareHandler[] }>(config: R) {
+    return { ...config, metadata: { since: 2 }, middleware: [guard, ...config.middleware] as const };
+  }
+
+  const child = new StandardOpenAPIHono();
+  child.openapi(versioned({ ...route, middleware: [local], request: { query } }), c => c.json({}));
+  const app = new StandardOpenAPIHono().route('/api', new StandardOpenAPIHono().route('/v', child));
+  expect((await app.request('/api/v/item')).status).toBe(403);
+  expect(calls).toEqual(['guard']);
+  expect((await app.request('/api/v/item', { headers: { 'X-Version': '2' } })).status).toBe(200);
+  expect(calls).toEqual(['guard', 'guard', 'local', 'validate']);
 });

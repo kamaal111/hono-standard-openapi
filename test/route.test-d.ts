@@ -196,12 +196,15 @@ describe('curried defineOpenAPIRoute', () => {
       await next();
     });
 
-    const tracedRoute = createRoute({ ...route, middleware: [trace] as const });
+    const tracedRoute = createRoute({ ...route, metadata: { since: 2 }, middleware: [trace] as const });
+
+    expectTypeOf(tracedRoute.metadata.since).toEqualTypeOf<number>();
 
     defineOpenAPIRoute<AppEnv>()({
       route: tracedRoute,
       handler: c => {
         expectTypeOf(c.get('traceId')).toEqualTypeOf<number>();
+        expectTypeOf(c.req.valid('param')).toEqualTypeOf<{ cardId: string }>();
         expectTypeOf(c.get('cardRepository')).toEqualTypeOf<CardRepository>();
 
         return c.json(['Pikachu'], 200);

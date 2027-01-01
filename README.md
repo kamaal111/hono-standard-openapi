@@ -228,6 +228,38 @@ Once your Hono app is running, point Swagger UI, Scalar, or a code generator at
 `/openapi.json`. To generate the same document without an HTTP request, use
 `app.getOpenAPIDocument(config)` with the configuration from the [quickstart](#quickstart).
 
+### Publish different documents from one router
+
+Attach application metadata to a route and select operations before their schemas are converted.
+For example, with a public status route already registered, add an internal diagnostics endpoint.
+
+```ts
+const diagnostics = createRoute({
+  method: 'get',
+  path: '/diagnostics',
+  metadata: { audience: 'internal' },
+  responses: { 200: { description: 'Diagnostics' } },
+});
+
+app.openapi(diagnostics, c => c.json({ healthy: true }));
+
+const publicDocs = app.documents(config, {
+  formats: ['json', 'yaml'],
+  generatorOptions: {
+    includeRoute: ({ metadata = {} }) => !('audience' in metadata) || metadata.audience !== 'internal',
+  },
+});
+const internalDocs = app.documents(config);
+
+publicDocs.mount(app, '/public/openapi');
+const internalJson = await internalDocs.render('json');
+```
+
+The predicate receives the mounted path and HTTP method. You can also pass it directly in
+the options for `app.getOpenAPIDocument(config, options)` or `app.doc(path, config, options)`.
+Metadata stays out of both documents. Hidden routes stay hidden, and explicitly registered
+components remain available. Filtering only affects documentation. Use middleware to restrict access.
+
 ### Add response examples
 
 Replace the quickstart route’s `responses` block with this one to show a sample payload alongside the schema.

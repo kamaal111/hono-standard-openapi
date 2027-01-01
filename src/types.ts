@@ -51,6 +51,8 @@ export interface RouteRequest {
 export type RouteMethod = 'get' | 'post' | 'put' | 'delete' | 'patch' | 'head' | 'options' | 'trace';
 
 export interface RouteConfigBase extends Omit<OperationObject, 'responses' | 'parameters'> {
+  /** Application-defined data for route selection. Never emitted in OpenAPI documents. */
+  readonly metadata?: object | undefined;
   readonly method: RouteMethod;
   readonly path: string;
   readonly request?: RouteRequest | undefined;

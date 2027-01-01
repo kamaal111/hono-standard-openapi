@@ -748,3 +748,54 @@ test('shares the same named item in a base response and a standalone route', asy
   const doc = documentFor(jsonResponseRoute(item), jsonResponseRoute(page, '/page'));
   expect(doc.components.schemas.Page.properties.items.items).toEqual({ $ref: '#/components/schemas/Item' });
 });
+
+describe('per-document route selection', () => {
+  it('isolates discovered schemas across generations and keeps explicit components', () => {
+    const registry = new OpenAPIRegistry();
+    const shared = standardSchema({ output: { $id: 'Shared', type: 'string' } });
+    registry.register('Explicit', standardSchema({ output: { type: 'boolean' } }));
+    registry.registerComponent('securitySchemes', 'token', { type: 'http', scheme: 'bearer' });
+    registry.registerPath(jsonResponseRoute(shared));
+    registry.registerPath({ ...jsonResponseRoute(shared), method: 'post', metadata: { internal: true } });
+    registry.registerPath({
+      ...jsonResponseRoute(standardSchema({ output: { $id: 'Private', type: 'number' } }), '/private'),
+      metadata: { internal: true },
+    });
+    let internal = true;
+
+    const generator = new OpenAPIGenerator(registry, {
+      includeRoute: ({ metadata = {} }) => internal || !('internal' in metadata) || metadata.internal !== true,
+    });
+
+    const full = generator.generateDocument(DOC_CONFIG);
+    expect(full.components?.schemas).toHaveProperty('Private');
+    expect(JSON.stringify(full)).not.toContain('metadata');
+    internal = false;
+    const filtered = generator.generateDocument(DOC_CONFIG);
+    expect(Object.keys(filtered.paths ?? {})).toEqual(['/things']);
+    expect(Object.keys(filtered.paths?.['/things'] ?? {})).toEqual(['get']);
+    expect(filtered.paths?.['/things']?.get).toMatchObject({
+      responses: { 200: { content: { [JSON_TYPE]: { schema: { $ref: '#/components/schemas/Shared' } } } } },
+    });
+    expect(filtered.components?.schemas).toEqual({ Shared: { type: 'string' }, Explicit: { type: 'boolean' } });
+    expect(filtered.components?.securitySchemes).toHaveProperty('token');
+    internal = true;
+    expect(generator.generateDocument(DOC_CONFIG)).toEqual(full);
+  });
+
+  it('skips conversion entirely and leaves webhooks visible without metadata', () => {
+    const registry = new OpenAPIRegistry();
+    const schema = standardSchema({});
+    Object.defineProperty(schema['~standard'], 'jsonSchema', {
+      get() {
+        throw new Error('excluded schema');
+      },
+    });
+    registry.registerPath(jsonResponseRoute(schema));
+    registry.registerWebhook({ ...jsonResponseRoute(standardSchema({})), metadata: { internal: true } });
+    const doc = new OpenAPIGenerator(registry, { includeRoute: () => false }).generateDocument(DOC_CONFIG);
+    expect(doc.paths).toEqual({});
+    expect(doc.webhooks?.['/things']).toHaveProperty('get');
+    expect(JSON.stringify(doc)).not.toContain('metadata');
+  });
+});

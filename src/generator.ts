@@ -38,6 +38,8 @@ import {
 export type OpenAPIVersion = '3.0' | '3.1';
 
 export interface GeneratorOptions {
+  /** Select mounted HTTP operations before converting their schemas. Webhooks are unaffected. */
+  readonly includeRoute?: (route: Readonly<RouteConfigBase>) => boolean;
   readonly version?: OpenAPIVersion;
   /** Options forwarded to every Standard JSON Schema conversion in this document. */
   readonly libraryOptions?: StandardJSONSchemaV1.Options['libraryOptions'];
@@ -72,7 +74,10 @@ type RawDocumentObject = Record<string, DocumentValue>;
 /** The document's `paths`/`webhooks` under construction: a path to its method-keyed operations. */
 type DocumentPaths = Record<string, RawDocumentObject>;
 
-type OperationToGenerate = Omit<RouteConfigBase, 'method' | 'parameters' | 'path' | 'request' | 'responses'> & {
+type OperationToGenerate = Omit<
+  RouteConfigBase,
+  'metadata' | 'method' | 'parameters' | 'path' | 'request' | 'responses'
+> & {
   responses: RawDocumentObject;
   parameters?: (ParameterObject | ReferenceObject)[];
 };
@@ -104,7 +109,7 @@ const TARGETS = {
 export class OpenAPIGenerator {
   readonly #definitions: OpenAPIDefinition[];
   readonly #options: GeneratorOptions;
-  readonly #components = new ComponentCollector();
+
   /** Names given to schemas from the outside, for schemas that carry no `$id` of their own. */
   readonly #names = new WeakMap<object, string>();
 
@@ -120,11 +125,27 @@ export class OpenAPIGenerator {
   }
 
   generateDocument(config: DocumentConfig): OpenAPIObject {
+    return new DocumentBuilder(this.#options, this.#names).build(this.#definitions, config);
+  }
+}
+
+/** Keep discovered components local to a single generation. */
+class DocumentBuilder {
+  readonly #components = new ComponentCollector();
+  readonly #options: GeneratorOptions;
+  readonly #names: WeakMap<object, string>;
+
+  constructor(options: GeneratorOptions, names: WeakMap<object, string>) {
+    this.#options = options;
+    this.#names = names;
+  }
+
+  build(definitions: OpenAPIDefinition[], config: DocumentConfig): OpenAPIObject {
     const paths: DocumentPaths = {};
     const webhooks: DocumentPaths = {};
     const rawComponents: Record<string, Record<string, JsonObject>> = {};
 
-    for (const definition of this.#definitions) {
+    for (const definition of definitions) {
       switch (definition.type) {
         case 'component':
           rawComponents[definition.componentType] = {
@@ -136,6 +157,10 @@ export class OpenAPIGenerator {
           this.#convert(definition.schema, 'output');
           break;
         case 'route':
+          if (this.#options.includeRoute?.(definition.route) === false) {
+            break;
+          }
+
           mergePathItem(paths, definition.route, this.#generateOperation(definition.route));
           break;
         case 'webhook':
@@ -186,7 +211,16 @@ export class OpenAPIGenerator {
   }
 
   #generateOperation(route: RouteConfigBase): MergeOperation {
-    const { method, parameters: declaredParameters, path: _path, request, responses, ...operationConfig } = route;
+    const {
+      metadata: _metadata,
+      method,
+      parameters: declaredParameters,
+      path: _path,
+      request,
+      responses,
+      ...operationConfig
+    } = route;
+
     const parameters = (declaredParameters ?? []).concat(this.#generateParameters(request));
     const operation: OperationToGenerate = { ...operationConfig, responses: this.#generateResponses(responses) };
 
